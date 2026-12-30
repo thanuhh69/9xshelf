@@ -39,17 +39,28 @@ def init_firebase_app() -> bool:
         and settings.FIREBASE_CLIENT_EMAIL
         and settings.FIREBASE_PRIVATE_KEY
     ):
-        private_key = settings.FIREBASE_PRIVATE_KEY.replace("\\n", "\n")
-        cred = credentials.Certificate(
-            {
-                "type": "service_account",
-                "project_id": settings.FIREBASE_PROJECT_ID,
-                "client_email": settings.FIREBASE_CLIENT_EMAIL,
-                "private_key": private_key,
-                "token_uri": "https://oauth2.googleapis.com/token",
-            }
-        )
-        firebase_admin.initialize_app(cred)
+        raw_key = settings.FIREBASE_PRIVATE_KEY.strip()
+        if (raw_key.startswith('"') and raw_key.endswith('"')) or (
+            raw_key.startswith("'") and raw_key.endswith("'")
+        ):
+            raw_key = raw_key[1:-1]
+        private_key = raw_key.replace("\\n", "\n")
+        try:
+            cred = credentials.Certificate(
+                {
+                    "type": "service_account",
+                    "project_id": settings.FIREBASE_PROJECT_ID.strip(),
+                    "client_email": settings.FIREBASE_CLIENT_EMAIL.strip(),
+                    "private_key": private_key,
+                    "token_uri": "https://oauth2.googleapis.com/token",
+                }
+            )
+            firebase_admin.initialize_app(cred)
+        except Exception as exc:
+            print(f"[firebase] Admin SDK initialization failed: {type(exc).__name__}: {exc}", flush=True)
+            raise RuntimeError(
+                f"Firebase Admin SDK credentials are invalid ({type(exc).__name__}). Check FIREBASE_PRIVATE_KEY on the server."
+            ) from exc
         _firebase_initialized = True
         return True
 

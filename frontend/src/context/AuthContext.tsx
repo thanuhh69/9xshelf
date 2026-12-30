@@ -70,13 +70,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, [firebaseUser]);
 
-  const fetchBackendProfile = useCallback(async (): Promise<UserProfile | null> => {
+  const fetchBackendProfile = useCallback(async (throwOnError = false): Promise<UserProfile | null> => {
     try {
       const profile = await apiRequest<UserProfile>('/users/me', { auth: true });
       setUser(profile);
       return profile;
-    } catch {
+    } catch (err) {
       setUser(null);
+      if (throwOnError) throw err;
       return null;
     }
   }, []);
@@ -110,12 +111,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!auth) throw new Error(FIREBASE_MISSING_MSG);
     const cred = await signInWithEmailAndPassword(auth, email, password);
     registerTokenGetter(() => cred.user.getIdToken(true));
-    const profile = await fetchBackendProfile();
-    if (!profile) {
+    try {
+      const profile = await fetchBackendProfile(true);
+      if (!profile) throw new Error('Could not verify your account with the server.');
+      return profile;
+    } catch (err: any) {
       await signOut(auth);
-      throw new Error('Could not verify your account with the server.');
+      throw new Error(err?.message || 'Could not verify your account with the server.');
     }
-    return profile;
   };
 
   const signUpWithEmail = async (
@@ -129,12 +132,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await updateProfile(cred.user, { displayName: fullName });
     sendEmailVerification(cred.user).catch(() => {});
     registerTokenGetter(() => cred.user.getIdToken(true));
-    const profile = await fetchBackendProfile();
-    if (!profile) {
+    try {
+      const profile = await fetchBackendProfile(true);
+      if (!profile) throw new Error('Could not create your user profile on the server.');
+      return profile;
+    } catch (err: any) {
       await signOut(auth);
-      throw new Error('Could not create your user profile on the server.');
+      throw new Error(err?.message || 'Could not create your user profile on the server.');
     }
-    return profile;
   };
 
   const signInWithGoogle = async (): Promise<UserProfile> => {
@@ -142,12 +147,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!auth) throw new Error(FIREBASE_MISSING_MSG);
     const cred = await signInWithPopup(auth, googleProvider);
     registerTokenGetter(() => cred.user.getIdToken(true));
-    const profile = await fetchBackendProfile();
-    if (!profile) {
+    try {
+      const profile = await fetchBackendProfile(true);
+      if (!profile) throw new Error('Could not verify your Google account with the server.');
+      return profile;
+    } catch (err: any) {
       await signOut(auth);
-      throw new Error('Could not verify your Google account with the server.');
+      throw new Error(err?.message || 'Could not verify your Google account with the server.');
     }
-    return profile;
   };
 
   const resetPassword = async (email: string): Promise<void> => {
