@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -7,11 +7,15 @@ import {
   Check,
   CreditCard,
   Download,
+  Edit3,
   FileText,
   FolderTree,
+  Image as ImageIcon,
+  ListOrdered,
   Package,
   Plus,
   RefreshCw,
+  Search,
   Settings,
   Shield,
   Tag,
@@ -23,6 +27,7 @@ import { marketplaceApi, type PaymentSubmission, type UpiSettings } from '@/serv
 import { API_BASE_URL, resolveMediaUrl } from '@/services/apiClient';
 import { useAuth } from '@/context/AuthContext';
 import { AdminLoginGate } from '@/components/auth/AdminLoginGate';
+import { AdminBookEditor, slugifyText } from '@/components/admin/AdminBookEditor';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -56,6 +61,48 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: any }[] = [
 
 const CARD_TINTS = ['bg-[#FFEFE5]', 'bg-[#EEF4FF]', 'bg-[#E8F7F0]', 'bg-[#F1EDFF]'];
 
+/** Reusable flat admin search input with clear button & match counter. */
+function AdminSearchBar({
+  value,
+  onChange,
+  placeholder,
+  count,
+  total,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  placeholder: string;
+  count: number;
+  total: number;
+}) {
+  return (
+    <div className="relative flex-1 min-w-[220px]">
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3457C9]" />
+      <Input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="pl-10 pr-24"
+      />
+      <div className="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
+        <span className="rounded-md bg-[#EEF4FF] px-1.5 py-0.5 text-[11px] font-semibold text-[#3457C9]">
+          {count}/{total}
+        </span>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            className="rounded p-0.5 text-[#5B6578] hover:text-[#1F2A44]"
+            aria-label="Clear search"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Light Warm Ivory & Pure White Admin Panel (/admin):
  * Tables, forms, and approval buttons stay strictly flat, crisp, and fast.
@@ -81,27 +128,31 @@ function AdminOperationsConsole() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
+  // Payment approval/rejection modals
   const [confirmApprove, setConfirmApprove] = useState<PaymentSubmission | null>(null);
   const [approveNote, setApproveNote] = useState('');
   const [confirmReject, setConfirmReject] = useState<PaymentSubmission | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
 
-  const [showAddBook, setShowAddBook] = useState(false);
-  const [newBook, setNewBook] = useState({
-    title: '',
-    slug: '',
-    subtitle: '',
-    short_summary: '',
-    description: '',
-    category_id: '',
-    price_inr: '149',
-    language: 'English',
-    page_count: '200',
-    rights_confirmed: false,
-    is_published: false,
-  });
+  // Book editor state: null = closed, 'new' = creating new book, object = editing existing book
+  const [editorBook, setEditorBook] = useState<'new' | any | null>(null);
 
+  // Per-tab instant search & filter states
+  const [bookSearch, setBookSearch] = useState('');
+  const [bookFilter, setBookFilter] = useState<
+    'all' | 'published' | 'draft' | 'featured' | 'missing_pdf' | 'archived'
+  >('all');
+  const [paymentSearch, setPaymentSearch] = useState('');
+  const [paymentFilter, setPaymentFilter] = useState<'all' | 'PENDING_VERIFICATION' | 'APPROVED' | 'REJECTED'>('all');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderFilter, setOrderFilter] = useState('all');
+  const [taxonomySearch, setTaxonomySearch] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [customerFilter, setCustomerFilter] = useState<'all' | 'admins' | 'active' | 'suspended'>('all');
+  const [auditSearch, setAuditSearch] = useState('');
+
+  // Taxonomy / Coupon / Admin forms
   const [catName, setCatName] = useState('');
   const [catSlug, setCatSlug] = useState('');
   const [authorName, setAuthorName] = useState('');
@@ -128,7 +179,7 @@ function AdminOperationsConsole() {
   const booksQ = useQuery({
     queryKey: ['admin', 'books'],
     queryFn: marketplaceApi.adminListBooks,
-    enabled: tab === 'books',
+    enabled: tab === 'books' || tab === 'overview',
   });
   const ordersQ = useQuery({
     queryKey: ['admin', 'orders'],
@@ -170,16 +221,111 @@ function AdminOperationsConsole() {
     if (upiQ.data && !upiForm) setUpiForm(upiQ.data);
   }, [upiQ.data, upiForm]);
 
-  useEffect(() => {
-    if (categoriesQ.data?.length && !newBook.category_id) {
-      setNewBook((prev) => ({ ...prev, category_id: categoriesQ.data[0].id }));
-    }
-  }, [categoriesQ.data, newBook.category_id]);
-
   const refreshAll = () => {
     queryClient.invalidateQueries({ queryKey: ['admin'] });
     queryClient.invalidateQueries({ queryKey: ['books'] });
   };
+
+  // Filtered datasets
+  const filteredBooks = useMemo(() => {
+    const q = bookSearch.trim().toLowerCase();
+    return (booksQ.data ?? []).filter((b: any) => {
+      if (bookFilter === 'published' && !b.is_published) return false;
+      if (bookFilter === 'draft' && b.is_published) return false;
+      if (bookFilter === 'featured' && !b.is_featured) return false;
+      if (bookFilter === 'missing_pdf' && b.has_original_pdf) return false;
+      if (bookFilter === 'archived' && !b.is_archived) return false;
+      if (!q) return true;
+      const hay = [
+        b.title,
+        b.subtitle,
+        b.slug,
+        b.author_name,
+        b.category?.name,
+        b.isbn,
+        b.language,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [booksQ.data, bookSearch, bookFilter]);
+
+  const filteredPayments = useMemo(() => {
+    const q = paymentSearch.trim().toLowerCase();
+    return (paymentsQ.data ?? []).filter((p) => {
+      if (paymentFilter !== 'all' && p.status !== paymentFilter) return false;
+      if (!q) return true;
+      const hay = [
+        p.order_number,
+        p.utr_reference,
+        p.customer_name,
+        p.customer_email,
+        p.book_title,
+        p.status,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [paymentsQ.data, paymentSearch, paymentFilter]);
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return (ordersQ.data ?? []).filter((o) => {
+      if (orderFilter !== 'all' && o.status !== orderFilter) return false;
+      if (!q) return true;
+      const hay = [
+        o.order_number,
+        o.customer_email,
+        o.customer_name,
+        o.locked_utr,
+        o.items[0]?.book_title_snapshot,
+        o.status,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [ordersQ.data, orderSearch, orderFilter]);
+
+  const filteredCategories = useMemo(() => {
+    const q = taxonomySearch.trim().toLowerCase();
+    return (categoriesQ.data ?? []).filter(
+      (c: any) => !q || `${c.name} ${c.slug}`.toLowerCase().includes(q),
+    );
+  }, [categoriesQ.data, taxonomySearch]);
+
+  const filteredAuthors = useMemo(() => {
+    const q = taxonomySearch.trim().toLowerCase();
+    return (authorsQ.data ?? []).filter(
+      (au: any) => !q || `${au.name} ${au.slug}`.toLowerCase().includes(q),
+    );
+  }, [authorsQ.data, taxonomySearch]);
+
+  const filteredCustomers = useMemo(() => {
+    const q = customerSearch.trim().toLowerCase();
+    return (customersQ.data ?? []).filter((u: any) => {
+      if (customerFilter === 'admins' && !u.roles.includes('admin')) return false;
+      if (customerFilter === 'active' && !u.is_active) return false;
+      if (customerFilter === 'suspended' && u.is_active) return false;
+      if (!q) return true;
+      return `${u.full_name} ${u.email} ${u.roles.join(' ')}`.toLowerCase().includes(q);
+    });
+  }, [customersQ.data, customerSearch, customerFilter]);
+
+  const filteredAudit = useMemo(() => {
+    const q = auditSearch.trim().toLowerCase();
+    return (auditQ.data ?? []).filter((log: any) => {
+      if (!q) return true;
+      return `${log.actor_email || ''} ${log.action} ${log.entity_type} ${log.entity_id || ''}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [auditQ.data, auditSearch]);
 
   const handleApprovePayment = async () => {
     if (!confirmApprove) return;
@@ -217,30 +363,6 @@ function AdminOperationsConsole() {
       toast({ title: 'Rejection failed', description: err?.message, variant: 'error' });
     } finally {
       setActionBusy(false);
-    }
-  };
-
-  const handleCreateBook = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await marketplaceApi.adminCreateBook({
-        ...newBook,
-        price_inr: Number(newBook.price_inr),
-        page_count: newBook.page_count ? Number(newBook.page_count) : null,
-      });
-      toast({ title: 'Book created', variant: 'success' });
-      setShowAddBook(false);
-      setNewBook((prev) => ({
-        ...prev,
-        title: '',
-        slug: '',
-        subtitle: '',
-        short_summary: '',
-        description: '',
-      }));
-      refreshAll();
-    } catch (err: any) {
-      toast({ title: 'Could not create book', description: err?.message, variant: 'error' });
     }
   };
 
@@ -298,6 +420,17 @@ function AdminOperationsConsole() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              setTab('books');
+              setEditorBook('new');
+            }}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add Book
+          </Button>
           <Button type="button" size="sm" variant="secondary" onClick={refreshAll}>
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -358,26 +491,35 @@ function AdminOperationsConsole() {
                       label: 'Approved Revenue',
                       value: formatINR(Number(a.approved_revenue_inr)),
                       sub: 'Excludes refunds & pending',
+                      onClick: () => setTab('orders'),
                     },
                     {
                       label: 'Pending UPI Approvals',
                       value: a.pending_payments,
                       sub: `${a.approved_payments} approved · ${a.rejected_payments} rejected`,
+                      onClick: () => {
+                        setPaymentFilter('PENDING_VERIFICATION');
+                        setTab('payments');
+                      },
                     },
                     {
                       label: 'Published Books',
                       value: `${a.published_books} / ${a.total_books}`,
-                      sub: 'Active catalog editions',
+                      sub: 'Manage books, covers & index',
+                      onClick: () => setTab('books'),
                     },
                     {
                       label: 'Registered Users',
                       value: a.total_customers,
                       sub: `${a.total_orders} total orders`,
+                      onClick: () => setTab('customers'),
                     },
                   ].map((card, idx) => (
-                    <div
+                    <button
                       key={card.label}
-                      className={`rounded-2xl border border-[#E6E8EF] p-5 shadow-sm transition-transform hover:-translate-y-0.5 ${CARD_TINTS[idx % CARD_TINTS.length]}`}
+                      type="button"
+                      onClick={card.onClick}
+                      className={`rounded-2xl border border-[#E6E8EF] p-5 text-left shadow-sm transition-transform hover:-translate-y-0.5 ${CARD_TINTS[idx % CARD_TINTS.length]}`}
                     >
                       <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#5B6578]">
                         {card.label}
@@ -386,8 +528,45 @@ function AdminOperationsConsole() {
                         {card.value}
                       </p>
                       <p className="mt-1 text-xs font-medium text-[#3457C9]">{card.sub}</p>
-                    </div>
+                    </button>
                   ))}
+                </div>
+
+                {/* Quick Admin Actions */}
+                <div className="flex flex-wrap gap-2.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setTab('books');
+                      setEditorBook('new');
+                    }}
+                  >
+                    <BookOpen className="h-3.5 w-3.5 text-[#3457C9]" />
+                    Add Book + Cover &amp; Index
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setTab('upi')}
+                  >
+                    <Settings className="h-3.5 w-3.5 text-[#3457C9]" />
+                    Upload UPI QR Scanner &amp; UPI ID
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setPaymentFilter('PENDING_VERIFICATION');
+                      setTab('payments');
+                    }}
+                  >
+                    <CreditCard className="h-3.5 w-3.5 text-[#3457C9]" />
+                    Verify Pending UPI Payments
+                  </Button>
                 </div>
 
                 {/* Flat Recent Orders Table */}
@@ -444,6 +623,38 @@ function AdminOperationsConsole() {
               approving. Approval commits the order, payment, and library entitlement atomically.
             </div>
 
+            <div className="flex flex-wrap items-center gap-3">
+              <AdminSearchBar
+                value={paymentSearch}
+                onChange={setPaymentSearch}
+                placeholder="Search by Order #, UTR reference, customer email/name, or book..."
+                count={filteredPayments.length}
+                total={(paymentsQ.data ?? []).length}
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'all' as const, label: 'All' },
+                  { id: 'PENDING_VERIFICATION' as const, label: 'Pending' },
+                  { id: 'APPROVED' as const, label: 'Approved' },
+                  { id: 'REJECTED' as const, label: 'Rejected' },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setPaymentFilter(f.id)}
+                    className={cn(
+                      'rounded-xl px-3 py-2 text-xs font-semibold transition-colors',
+                      paymentFilter === f.id
+                        ? 'bg-[#1F2A44] text-white'
+                        : 'border border-[#E6E8EF] bg-white text-[#5B6578] hover:text-[#1F2A44]',
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="overflow-x-auto rounded-2xl border border-[#E6E8EF] bg-white shadow-sm">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="border-b border-[#E6E8EF] bg-[#EEF4FF]/70 text-[#5B6578]">
@@ -457,7 +668,7 @@ function AdminOperationsConsole() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E6E8EF]">
-                  {(paymentsQ.data ?? []).map((p) => (
+                  {filteredPayments.map((p) => (
                     <tr key={p.id}>
                       <td className="px-4 py-3">
                         <div className="font-mono text-xs font-bold text-[#3457C9]">
@@ -532,10 +743,10 @@ function AdminOperationsConsole() {
                       </td>
                     </tr>
                   ))}
-                  {(paymentsQ.data ?? []).length === 0 && (
+                  {filteredPayments.length === 0 && (
                     <tr>
                       <td colSpan={6} className="px-4 py-8 text-center text-[#5B6578]">
-                        No payment submissions yet.
+                        No matching payment submissions.
                       </td>
                     </tr>
                   )}
@@ -545,323 +756,505 @@ function AdminOperationsConsole() {
           </div>
         )}
 
-        {/* 3. BOOKS MANAGEMENT */}
+        {/* 3. BOOKS MANAGEMENT (WITH COVER, INDEX, CONCEPTS & INSTANT SEARCH) */}
         {tab === 'books' && (
           <div className="space-y-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif text-xl font-bold text-[#1F2A44]">Catalog Books</h2>
-              <Button type="button" size="sm" onClick={() => setShowAddBook((v) => !v)}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-xl font-bold text-[#1F2A44]">
+                  Catalog Books, Covers &amp; Index
+                </h2>
+                <p className="text-xs text-[#5B6578]">
+                  Search books instantly, upload cover pages and PDFs, and manage chapters (Book
+                  Index) &amp; Concept Preview cards.
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setEditorBook(editorBook === 'new' ? null : 'new')}
+              >
                 <Plus className="h-4 w-4" />
-                {showAddBook ? 'Cancel' : 'Add New Book'}
+                {editorBook === 'new' ? 'Close Form' : 'Add New Book'}
               </Button>
             </div>
 
-            {showAddBook && (
-              <form
-                onSubmit={handleCreateBook}
-                className="surface-card grid gap-4 rounded-2xl p-5 sm:grid-cols-2"
-              >
-                <Input
-                  placeholder="Book Title *"
-                  value={newBook.title}
-                  onChange={(e) => setNewBook({ ...newBook, title: e.target.value })}
-                  required
-                />
-                <Input
-                  placeholder="URL Slug (e.g., dsa-made-simple) *"
-                  value={newBook.slug}
-                  onChange={(e) => setNewBook({ ...newBook, slug: e.target.value })}
-                  required
-                />
-                <select
-                  value={newBook.category_id}
-                  onChange={(e) => setNewBook({ ...newBook, category_id: e.target.value })}
-                  className="h-11 rounded-xl border border-[#E6E8EF] bg-white px-3 text-sm text-[#1F2A44]"
-                  required
-                >
-                  {(categoriesQ.data ?? []).map((c: any) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <Input
-                  type="number"
-                  min="1"
-                  placeholder="Price INR *"
-                  value={newBook.price_inr}
-                  onChange={(e) => setNewBook({ ...newBook, price_inr: e.target.value })}
-                  required
-                />
-                <Input
-                  placeholder="Short Summary"
-                  value={newBook.short_summary}
-                  onChange={(e) => setNewBook({ ...newBook, short_summary: e.target.value })}
-                  className="sm:col-span-2"
-                />
-                <textarea
-                  rows={3}
-                  placeholder="Full Description"
-                  value={newBook.description}
-                  onChange={(e) => setNewBook({ ...newBook, description: e.target.value })}
-                  className="rounded-xl border border-[#E6E8EF] bg-white px-3.5 py-2 text-sm text-[#1F2A44] sm:col-span-2"
-                />
-                <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#1F2A44] sm:col-span-2">
-                  <label className="inline-flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={newBook.rights_confirmed}
-                      onChange={(e) =>
-                        setNewBook({ ...newBook, rights_confirmed: e.target.checked })
-                      }
-                    />
-                    Content &amp; Rights Confirmed
-                  </label>
-                  <label className="inline-flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={newBook.is_published}
-                      onChange={(e) => setNewBook({ ...newBook, is_published: e.target.checked })}
-                    />
-                    Publish Immediately
-                  </label>
-                </div>
-                <div className="sm:col-span-2">
-                  <Button type="submit">Create Book</Button>
-                </div>
-              </form>
+            {/* Search & Quick Filters */}
+            <div className="flex flex-wrap items-center gap-3">
+              <AdminSearchBar
+                value={bookSearch}
+                onChange={setBookSearch}
+                placeholder="Search books by title, slug, category, author, or ISBN..."
+                count={filteredBooks.length}
+                total={(booksQ.data ?? []).length}
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'all' as const, label: 'All' },
+                  { id: 'published' as const, label: 'Published' },
+                  { id: 'draft' as const, label: 'Drafts' },
+                  { id: 'featured' as const, label: 'Featured' },
+                  { id: 'missing_pdf' as const, label: 'Missing PDF' },
+                  { id: 'archived' as const, label: 'Archived' },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setBookFilter(f.id)}
+                    className={cn(
+                      'rounded-xl px-3 py-2 text-xs font-semibold transition-colors',
+                      bookFilter === f.id
+                        ? 'bg-[#1F2A44] text-white'
+                        : 'border border-[#E6E8EF] bg-white text-[#5B6578] hover:text-[#1F2A44]',
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Rich Book Editor (Create or Edit Details / Cover / Index / Concepts / Samples) */}
+            {editorBook !== null && (
+              <AdminBookEditor
+                key={editorBook === 'new' ? 'new' : editorBook.id}
+                book={editorBook === 'new' ? null : editorBook}
+                categories={categoriesQ.data ?? []}
+                authors={authorsQ.data ?? []}
+                onClose={() => setEditorBook(null)}
+                onSaved={refreshAll}
+                onBookUpdated={(updated) => setEditorBook(updated)}
+              />
             )}
 
+            {/* Books List */}
             <div className="space-y-3">
-              {(booksQ.data ?? []).map((b: any) => (
-                <div key={b.id} className="surface-card rounded-2xl p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant={b.is_published ? 'mint' : 'muted'}>
-                          {b.is_published ? 'Published' : 'Draft'}
-                        </Badge>
-                        {b.is_featured && <Badge variant="gold">Featured</Badge>}
-                        {b.is_archived && <Badge variant="dev">Archived</Badge>}
-                        <Badge variant="navy">
-                          {b.has_original_pdf ? 'Private PDF Ready' : 'Missing Original PDF'}
-                        </Badge>
-                      </div>
-                      <h3 className="mt-2 font-serif text-xl font-bold text-[#1F2A44]">
-                        {b.title}
-                      </h3>
-                      <p className="text-xs text-[#5B6578]">
-                        /{b.slug} · {formatINR(Number(b.price_inr))} · {b.concepts.length} concepts ·{' '}
-                        {b.chapters.length} chapters · {b.sales_count} paid sales
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        onClick={async () => {
-                          await marketplaceApi.adminUpdateBook(b.id, {
-                            is_published: !b.is_published,
-                          });
-                          refreshAll();
-                        }}
-                      >
-                        {b.is_published ? 'Unpublish' : 'Publish'}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={async () => {
-                          await marketplaceApi.adminUpdateBook(b.id, {
-                            is_featured: !b.is_featured,
-                          });
-                          refreshAll();
-                        }}
-                      >
-                        {b.is_featured ? 'Unfeature' : 'Feature'}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={async () => {
-                          await marketplaceApi.adminUpdateBook(b.id, {
-                            rights_confirmed: !b.rights_confirmed,
-                          });
-                          refreshAll();
-                        }}
-                      >
-                        {b.rights_confirmed ? 'Rights: Confirmed' : 'Confirm Rights'}
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap gap-3 border-t border-[#E6E8EF] pt-3 text-xs">
-                    {[
-                      { label: 'Upload Cover (Public)', kind: 'upload-cover' as const, accept: 'image/*' },
-                      { label: 'Upload Original PDF (Private)', kind: 'upload-pdf' as const, accept: 'application/pdf' },
-                      { label: 'Upload Preview PDF (Public)', kind: 'upload-preview-pdf' as const, accept: 'application/pdf' },
-                    ].map((u) => (
-                      <label
-                        key={u.kind}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E6E8EF] bg-[#FFFDF8] px-3 py-2 font-medium text-[#1F2A44] hover:border-[#3457C9]"
-                      >
-                        <Upload className="h-3.5 w-3.5 text-[#3457C9]" />
-                        {u.label}
-                        <input
-                          type="file"
-                          accept={u.accept}
-                          className="sr-only"
-                          onChange={(e) => handleUploadFile(b.id, u.kind, e.target.files?.[0])}
-                        />
-                      </label>
-                    ))}
-                  </div>
+              {filteredBooks.length === 0 ? (
+                <div className="surface-card rounded-2xl p-8 text-center">
+                  <p className="text-sm font-semibold text-[#1F2A44]">
+                    {(booksQ.data ?? []).length === 0
+                      ? 'No books in your catalog yet.'
+                      : 'No books match your search or filter.'}
+                  </p>
+                  <p className="mt-1 text-xs text-[#5B6578]">
+                    Click <strong>Add New Book</strong> above to create your book, upload its cover
+                    page, and add its Book Index.
+                  </p>
                 </div>
-              ))}
+              ) : (
+                filteredBooks.map((b: any) => {
+                  const thumbUrl = b.cover_image_url
+                    ? resolveMediaUrl(b.cover_image_url) || b.cover_image_url
+                    : null;
+                  return (
+                    <div key={b.id} className="surface-card rounded-2xl p-5">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                        {/* Cover Page Thumbnail */}
+                        <div className="flex h-28 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E6E8EF] bg-[#FFFDF8]">
+                          {thumbUrl ? (
+                            <img
+                              src={thumbUrl}
+                              alt={b.title}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="px-1.5 text-center text-[10px] text-[#5B6578]">
+                              <ImageIcon className="mx-auto mb-1 h-4 w-4 text-[#9AA4B2]" />
+                              No Cover
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Badge variant={b.is_published ? 'mint' : 'muted'}>
+                                  {b.is_published ? 'Published' : 'Draft'}
+                                </Badge>
+                                {b.is_featured && <Badge variant="gold">Featured</Badge>}
+                                {b.is_archived && <Badge variant="dev">Archived</Badge>}
+                                <Badge variant={b.has_original_pdf ? 'navy' : 'dev'}>
+                                  {b.has_original_pdf ? 'Private PDF Ready' : 'Missing Full PDF'}
+                                </Badge>
+                                <Badge variant={b.chapters?.length ? 'mint' : 'muted'}>
+                                  <ListOrdered className="mr-1 h-3 w-3" />
+                                  Index: {b.chapters?.length ?? 0} ch
+                                </Badge>
+                                {b.is_purchasable && <Badge variant="gold">Ready to Sell</Badge>}
+                              </div>
+                              <h3 className="mt-2 font-serif text-xl font-bold text-[#1F2A44]">
+                                {b.title}
+                              </h3>
+                              <p className="text-xs text-[#5B6578]">
+                                /{b.slug} · {b.category?.name || 'Uncategorized'} ·{' '}
+                                <strong className="text-[#1F2A44]">
+                                  {formatINR(Number(b.effective_price_inr ?? b.price_inr))}
+                                </strong>{' '}
+                                · {b.concepts?.length ?? 0} concepts · {b.sales_count} paid sales
+                              </p>
+                            </div>
+
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => setEditorBook(b)}
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                                Edit Book / Cover / Index
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                onClick={async () => {
+                                  await marketplaceApi.adminUpdateBook(b.id, {
+                                    is_published: !b.is_published,
+                                  });
+                                  refreshAll();
+                                }}
+                              >
+                                {b.is_published ? 'Unpublish' : 'Publish'}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={async () => {
+                                  await marketplaceApi.adminUpdateBook(b.id, {
+                                    is_featured: !b.is_featured,
+                                  });
+                                  refreshAll();
+                                }}
+                              >
+                                {b.is_featured ? 'Unfeature' : 'Feature'}
+                              </Button>
+                            </div>
+                          </div>
+
+                          <div className="mt-4 flex flex-wrap gap-2.5 border-t border-[#E6E8EF] pt-3 text-xs">
+                            {[
+                              {
+                                label: thumbUrl ? 'Replace Cover Page' : 'Upload Cover Page',
+                                kind: 'upload-cover' as const,
+                                accept: 'image/png,image/jpeg,image/webp',
+                              },
+                              {
+                                label: b.has_original_pdf
+                                  ? 'Replace Original PDF (Private)'
+                                  : 'Upload Original PDF (Private)',
+                                kind: 'upload-pdf' as const,
+                                accept: 'application/pdf',
+                              },
+                              {
+                                label: b.preview_pdf_url
+                                  ? 'Replace Preview PDF (Public)'
+                                  : 'Upload Preview PDF (Public)',
+                                kind: 'upload-preview-pdf' as const,
+                                accept: 'application/pdf',
+                              },
+                            ].map((u) => (
+                              <label
+                                key={u.kind}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E6E8EF] bg-[#FFFDF8] px-3 py-1.5 font-medium text-[#1F2A44] hover:border-[#3457C9]"
+                              >
+                                <Upload className="h-3.5 w-3.5 text-[#3457C9]" />
+                                {u.label}
+                                <input
+                                  type="file"
+                                  accept={u.accept}
+                                  className="sr-only"
+                                  onChange={(e) => {
+                                    handleUploadFile(b.id, u.kind, e.target.files?.[0]);
+                                    e.target.value = '';
+                                  }}
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         )}
 
         {/* 4. ORDERS */}
         {tab === 'orders' && (
-          <div className="overflow-x-auto rounded-2xl border border-[#E6E8EF] bg-white shadow-sm">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="border-b border-[#E6E8EF] bg-[#EEF4FF]/70 text-[#5B6578]">
-                <tr>
-                  <th className="px-4 py-3">Order</th>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Book &amp; Total</th>
-                  <th className="px-4 py-3">Status / UTR</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E6E8EF]">
-                {(ordersQ.data ?? []).map((o) => (
-                  <tr key={o.id}>
-                    <td className="px-4 py-3 font-mono font-bold text-[#3457C9]">
-                      {o.order_number}
-                    </td>
-                    <td className="px-4 py-3 text-[#1F2A44]">{o.customer_email}</td>
-                    <td className="px-4 py-3">
-                      <div className="text-[#1F2A44]">{o.items[0]?.book_title_snapshot}</div>
-                      <div className="text-xs font-bold text-[#1F2A44]">
-                        {formatINR(Number(o.total_amount))}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge variant={o.status === 'PAID' ? 'mint' : 'navy'}>{o.status}</Badge>
-                      {o.locked_utr && (
-                        <div className="mt-1 font-mono text-[11px] text-[#5B6578]">
-                          UTR: {o.locked_utr}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right space-x-2">
-                      {(o.status === 'EXPIRED' || o.status === 'REJECTED') && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          onClick={async () => {
-                            await marketplaceApi.adminReopenOrder(o.id);
-                            toast({ title: `Reopened ${o.order_number}`, variant: 'success' });
-                            refreshAll();
-                          }}
-                        >
-                          Reopen
-                        </Button>
-                      )}
-                      {o.status === 'PAID' && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={async () => {
-                            await marketplaceApi.adminRefundOrder(
-                              o.id,
-                              'REFUNDED',
-                              'External UPI refund recorded by admin',
-                            );
-                            toast({ title: `Recorded refund for ${o.order_number}` });
-                            refreshAll();
-                          }}
-                        >
-                          Mark Refunded
-                        </Button>
-                      )}
-                    </td>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <AdminSearchBar
+                value={orderSearch}
+                onChange={setOrderSearch}
+                placeholder="Search orders by Order #, UTR, customer email, or book title..."
+                count={filteredOrders.length}
+                total={(ordersQ.data ?? []).length}
+              />
+              <select
+                value={orderFilter}
+                onChange={(e) => setOrderFilter(e.target.value)}
+                className="h-11 rounded-xl border border-[#E6E8EF] bg-white px-3 text-xs font-semibold text-[#1F2A44]"
+              >
+                <option value="all">All Statuses</option>
+                <option value="AWAITING_PAYMENT">Awaiting Payment</option>
+                <option value="PENDING_VERIFICATION">Pending Verification</option>
+                <option value="PAID">Paid</option>
+                <option value="REJECTED">Rejected</option>
+                <option value="EXPIRED">Expired</option>
+                <option value="REFUNDED">Refunded</option>
+              </select>
+            </div>
+
+            <div className="overflow-x-auto rounded-2xl border border-[#E6E8EF] bg-white shadow-sm">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="border-b border-[#E6E8EF] bg-[#EEF4FF]/70 text-[#5B6578]">
+                  <tr>
+                    <th className="px-4 py-3">Order</th>
+                    <th className="px-4 py-3">Customer</th>
+                    <th className="px-4 py-3">Book &amp; Total</th>
+                    <th className="px-4 py-3">Status / UTR</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#E6E8EF]">
+                  {filteredOrders.map((o) => (
+                    <tr key={o.id}>
+                      <td className="px-4 py-3 font-mono font-bold text-[#3457C9]">
+                        {o.order_number}
+                      </td>
+                      <td className="px-4 py-3 text-[#1F2A44]">{o.customer_email}</td>
+                      <td className="px-4 py-3">
+                        <div className="text-[#1F2A44]">{o.items[0]?.book_title_snapshot}</div>
+                        <div className="text-xs font-bold text-[#1F2A44]">
+                          {formatINR(Number(o.total_amount))}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge variant={o.status === 'PAID' ? 'mint' : 'navy'}>{o.status}</Badge>
+                        {o.locked_utr && (
+                          <div className="mt-1 font-mono text-[11px] text-[#5B6578]">
+                            UTR: {o.locked_utr}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right space-x-2">
+                        {(o.status === 'EXPIRED' || o.status === 'REJECTED') && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={async () => {
+                              await marketplaceApi.adminReopenOrder(o.id);
+                              toast({ title: `Reopened ${o.order_number}`, variant: 'success' });
+                              refreshAll();
+                            }}
+                          >
+                            Reopen
+                          </Button>
+                        )}
+                        {o.status === 'PAID' && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={async () => {
+                              await marketplaceApi.adminRefundOrder(
+                                o.id,
+                                'REFUNDED',
+                                'External UPI refund recorded by admin',
+                              );
+                              toast({ title: `Recorded refund for ${o.order_number}` });
+                              refreshAll();
+                            }}
+                          >
+                            Mark Refunded
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredOrders.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-[#5B6578]">
+                        No matching orders found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
         {/* 5. CATEGORIES & AUTHORS */}
         {tab === 'taxonomy' && (
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="surface-card rounded-2xl p-5 space-y-4">
-              <h2 className="font-serif text-xl font-bold text-[#1F2A44]">Categories</h2>
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  await marketplaceApi.adminCreateCategory({ name: catName, slug: catSlug });
-                  setCatName('');
-                  setCatSlug('');
-                  refreshAll();
-                  toast({ title: 'Category added', variant: 'success' });
-                }}
-                className="flex gap-2"
-              >
-                <Input placeholder="Name" value={catName} onChange={(e) => setCatName(e.target.value)} required />
-                <Input placeholder="slug" value={catSlug} onChange={(e) => setCatSlug(e.target.value)} required />
-                <Button type="submit" size="sm">Add</Button>
-              </form>
-              <ul className="divide-y divide-[#E6E8EF] text-sm">
-                {(categoriesQ.data ?? []).map((c: any) => (
-                  <li key={c.id} className="flex justify-between py-2.5 text-[#1F2A44]">
-                    <span className="font-medium">{c.name}</span>
-                    <span className="text-xs text-[#5B6578]">{c.book_count} books</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <div className="space-y-4">
+            <AdminSearchBar
+              value={taxonomySearch}
+              onChange={setTaxonomySearch}
+              placeholder="Search categories or authors..."
+              count={filteredCategories.length + filteredAuthors.length}
+              total={(categoriesQ.data ?? []).length + (authorsQ.data ?? []).length}
+            />
 
-            <div className="surface-card rounded-2xl p-5 space-y-4">
-              <h2 className="font-serif text-xl font-bold text-[#1F2A44]">Authors</h2>
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  await marketplaceApi.adminCreateAuthor({ name: authorName, slug: authorSlug });
-                  setAuthorName('');
-                  setAuthorSlug('');
-                  refreshAll();
-                  toast({ title: 'Author added', variant: 'success' });
-                }}
-                className="flex gap-2"
-              >
-                <Input placeholder="Author Name" value={authorName} onChange={(e) => setAuthorName(e.target.value)} required />
-                <Input placeholder="slug" value={authorSlug} onChange={(e) => setAuthorSlug(e.target.value)} required />
-                <Button type="submit" size="sm">Add</Button>
-              </form>
-              <ul className="divide-y divide-[#E6E8EF] text-sm">
-                {(authorsQ.data ?? []).map((au: any) => (
-                  <li key={au.id} className="flex justify-between py-2.5 text-[#1F2A44]">
-                    <span className="font-medium">{au.name}</span>
-                    <span className="text-xs text-[#5B6578]">/{au.slug}</span>
-                  </li>
-                ))}
-              </ul>
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="surface-card rounded-2xl p-5 space-y-4">
+                <h2 className="font-serif text-xl font-bold text-[#1F2A44]">Categories</h2>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    try {
+                      await marketplaceApi.adminCreateCategory({
+                        name: catName.trim(),
+                        slug: slugifyText(catSlug || catName),
+                      });
+                      setCatName('');
+                      setCatSlug('');
+                      refreshAll();
+                      toast({ title: 'Category added', variant: 'success' });
+                    } catch (err: any) {
+                      toast({ title: 'Could not add category', description: err?.message, variant: 'error' });
+                    }
+                  }}
+                  className="flex flex-wrap gap-2"
+                >
+                  <Input
+                    placeholder="Category Name (e.g., Python)"
+                    value={catName}
+                    onChange={(e) => {
+                      setCatName(e.target.value);
+                      setCatSlug(slugifyText(e.target.value));
+                    }}
+                    className="flex-1 min-w-[140px]"
+                    required
+                  />
+                  <Input
+                    placeholder="url-slug"
+                    value={catSlug}
+                    onChange={(e) => setCatSlug(e.target.value)}
+                    className="w-36"
+                    required
+                  />
+                  <Button type="submit" size="sm">
+                    Add
+                  </Button>
+                </form>
+                <ul className="divide-y divide-[#E6E8EF] text-sm">
+                  {filteredCategories.map((c: any) => (
+                    <li key={c.id} className="flex justify-between py-2.5 text-[#1F2A44]">
+                      <span className="font-medium">
+                        {c.name}{' '}
+                        <span className="text-xs font-normal text-[#5B6578]">/{c.slug}</span>
+                      </span>
+                      <span className="text-xs text-[#5B6578]">{c.book_count} books</span>
+                    </li>
+                  ))}
+                  {filteredCategories.length === 0 && (
+                    <li className="py-4 text-center text-xs text-[#5B6578]">
+                      No categories found. Add your first category above!
+                    </li>
+                  )}
+                </ul>
+              </div>
+
+              <div className="surface-card rounded-2xl p-5 space-y-4">
+                <h2 className="font-serif text-xl font-bold text-[#1F2A44]">Authors</h2>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    try {
+                      await marketplaceApi.adminCreateAuthor({
+                        name: authorName.trim(),
+                        slug: slugifyText(authorSlug || authorName),
+                      });
+                      setAuthorName('');
+                      setAuthorSlug('');
+                      refreshAll();
+                      toast({ title: 'Author added', variant: 'success' });
+                    } catch (err: any) {
+                      toast({ title: 'Could not add author', description: err?.message, variant: 'error' });
+                    }
+                  }}
+                  className="flex flex-wrap gap-2"
+                >
+                  <Input
+                    placeholder="Author Name"
+                    value={authorName}
+                    onChange={(e) => {
+                      setAuthorName(e.target.value);
+                      setAuthorSlug(slugifyText(e.target.value));
+                    }}
+                    className="flex-1 min-w-[140px]"
+                    required
+                  />
+                  <Input
+                    placeholder="url-slug"
+                    value={authorSlug}
+                    onChange={(e) => setAuthorSlug(e.target.value)}
+                    className="w-36"
+                    required
+                  />
+                  <Button type="submit" size="sm">
+                    Add
+                  </Button>
+                </form>
+                <ul className="divide-y divide-[#E6E8EF] text-sm">
+                  {filteredAuthors.map((au: any) => (
+                    <li key={au.id} className="flex justify-between py-2.5 text-[#1F2A44]">
+                      <span className="font-medium">{au.name}</span>
+                      <span className="text-xs text-[#5B6578]">/{au.slug}</span>
+                    </li>
+                  ))}
+                  {filteredAuthors.length === 0 && (
+                    <li className="py-4 text-center text-xs text-[#5B6578]">
+                      No authors added yet.
+                    </li>
+                  )}
+                </ul>
+              </div>
             </div>
           </div>
         )}
 
         {/* 6. CUSTOMERS & ADMINS */}
         {tab === 'customers' && (
-          <div className="space-y-5">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <AdminSearchBar
+                value={customerSearch}
+                onChange={setCustomerSearch}
+                placeholder="Search users by name, email, or role..."
+                count={filteredCustomers.length}
+                total={(customersQ.data ?? []).length}
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'all' as const, label: 'All' },
+                  { id: 'admins' as const, label: 'Admins' },
+                  { id: 'active' as const, label: 'Active' },
+                  { id: 'suspended' as const, label: 'Suspended' },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setCustomerFilter(f.id)}
+                    className={cn(
+                      'rounded-xl px-3 py-2 text-xs font-semibold transition-colors',
+                      customerFilter === f.id
+                        ? 'bg-[#1F2A44] text-white'
+                        : 'border border-[#E6E8EF] bg-white text-[#5B6578] hover:text-[#1F2A44]',
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -883,7 +1276,9 @@ function AdminOperationsConsole() {
                 onChange={(e) => setPromoteEmail(e.target.value)}
                 required
               />
-              <Button type="submit" size="sm">Promote</Button>
+              <Button type="submit" size="sm">
+                Promote
+              </Button>
             </form>
 
             <div className="overflow-x-auto rounded-2xl border border-[#E6E8EF] bg-white shadow-sm">
@@ -897,7 +1292,7 @@ function AdminOperationsConsole() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E6E8EF]">
-                  {(customersQ.data ?? []).map((u: any) => (
+                  {filteredCustomers.map((u: any) => (
                     <tr key={u.id}>
                       <td className="px-4 py-3">
                         <div className="font-semibold text-[#1F2A44]">{u.full_name}</div>
@@ -922,6 +1317,13 @@ function AdminOperationsConsole() {
                       </td>
                     </tr>
                   ))}
+                  {filteredCustomers.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-8 text-center text-[#5B6578]">
+                        No matching users found.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1011,7 +1413,11 @@ function AdminOperationsConsole() {
                 queryClient.invalidateQueries({ queryKey: ['settings', 'upi'] });
                 queryClient.invalidateQueries({ queryKey: ['admin', 'upi'] });
               } catch (err: any) {
-                toast({ title: 'Could not save UPI settings', description: err?.message, variant: 'error' });
+                toast({
+                  title: 'Could not save UPI settings',
+                  description: err?.message,
+                  variant: 'error',
+                });
               }
             }}
             className="surface-card max-w-2xl space-y-5 rounded-3xl p-6"
@@ -1103,9 +1509,7 @@ function AdminOperationsConsole() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#1F2A44]">
-                  UPI ID *
-                </label>
+                <label className="mb-1 block text-xs font-semibold text-[#1F2A44]">UPI ID *</label>
                 <Input
                   placeholder="yourname@okaxis / merchant@ybl"
                   value={upiForm.upi_id}
@@ -1165,35 +1569,51 @@ function AdminOperationsConsole() {
 
         {/* 9. AUDIT LOGS */}
         {tab === 'audit' && (
-          <div className="overflow-x-auto rounded-2xl border border-[#E6E8EF] bg-white shadow-sm">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E6E8EF] bg-[#EEF4FF]/70 text-[#5B6578]">
-                <tr>
-                  <th className="px-4 py-3">Timestamp</th>
-                  <th className="px-4 py-3">Actor</th>
-                  <th className="px-4 py-3">Action</th>
-                  <th className="px-4 py-3">Entity</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E6E8EF]">
-                {(auditQ.data ?? []).map((log: any) => (
-                  <tr key={log.id}>
-                    <td className="px-4 py-2.5 text-[#5B6578]">
-                      {new Date(log.created_at).toLocaleString('en-IN')}
-                    </td>
-                    <td className="px-4 py-2.5 font-medium text-[#1F2A44]">
-                      {log.actor_email || 'System'}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono font-semibold text-[#3457C9]">
-                      {log.action}
-                    </td>
-                    <td className="px-4 py-2.5 text-[#5B6578]">
-                      {log.entity_type} {log.entity_id ? `(${log.entity_id.slice(0, 8)}...)` : ''}
-                    </td>
+          <div className="space-y-4">
+            <AdminSearchBar
+              value={auditSearch}
+              onChange={setAuditSearch}
+              placeholder="Search audit logs by admin email, action (e.g., book.created), or entity..."
+              count={filteredAudit.length}
+              total={(auditQ.data ?? []).length}
+            />
+            <div className="overflow-x-auto rounded-2xl border border-[#E6E8EF] bg-white shadow-sm">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#E6E8EF] bg-[#EEF4FF]/70 text-[#5B6578]">
+                  <tr>
+                    <th className="px-4 py-3">Timestamp</th>
+                    <th className="px-4 py-3">Actor</th>
+                    <th className="px-4 py-3">Action</th>
+                    <th className="px-4 py-3">Entity</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#E6E8EF]">
+                  {filteredAudit.map((log: any) => (
+                    <tr key={log.id}>
+                      <td className="px-4 py-2.5 text-[#5B6578]">
+                        {new Date(log.created_at).toLocaleString('en-IN')}
+                      </td>
+                      <td className="px-4 py-2.5 font-medium text-[#1F2A44]">
+                        {log.actor_email || 'System'}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono font-semibold text-[#3457C9]">
+                        {log.action}
+                      </td>
+                      <td className="px-4 py-2.5 text-[#5B6578]">
+                        {log.entity_type} {log.entity_id ? `(${log.entity_id.slice(0, 8)}...)` : ''}
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredAudit.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-8 text-center text-[#5B6578]">
+                        No matching audit log entries.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
