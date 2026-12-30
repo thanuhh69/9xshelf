@@ -4,6 +4,7 @@ from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import create_engine, engine_from_config, pool
+from sqlalchemy.engine.url import make_url
 
 from app.core.config import settings
 from app.models import Base
@@ -34,6 +35,11 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     if settings.DATABASE_URL:
+        parsed = make_url(settings.DATABASE_URL)
+        print(
+            f"[alembic] Connecting to driver={parsed.drivername} host={parsed.host!r} port={parsed.port} db={parsed.database!r}",
+            flush=True,
+        )
         connectable = create_engine(settings.DATABASE_URL, poolclass=pool.NullPool)
     else:
         connectable = engine_from_config(

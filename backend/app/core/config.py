@@ -61,6 +61,17 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"
 
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def sanitize_database_url(cls, v: str) -> str:
+        # Remove accidental spaces/newlines introduced when copying from multi-line inputs
+        cleaned = "".join(v.split())
+        if cleaned.startswith("postgres://"):
+            cleaned = "postgresql+psycopg://" + cleaned[len("postgres://"):]
+        elif cleaned.startswith("postgresql://"):
+            cleaned = "postgresql+psycopg://" + cleaned[len("postgresql://"):]
+        return cleaned
+
     @field_validator("ENVIRONMENT")
     @classmethod
     def validate_environment(cls, v: str) -> str:
