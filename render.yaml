@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: 9xshelf-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_PRIVATE_BUCKET
+        value: 9xshelf-private
+      - key: SUPABASE_PUBLIC_BUCKET
+        value: 9xshelf-public
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: "9X Shelf <no-reply@9xshelf.quantum9x.com>"

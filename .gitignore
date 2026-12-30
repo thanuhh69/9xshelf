@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/.venv/
+backend/venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Builds
+frontend/dist/
+frontend/dist-ssr/
+*.local
+
+# Environment files
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Firebase / Service Account Secrets
+*firebase-adminsdk*.json
+serviceAccountKey.json
+
+# Databases & local file storage (local dev/test only)
+*.db
+*.sqlite
+*.sqlite3
+local_storage/
+backend/local_storage/
+
+# Logs & OS
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+playwright-report/
+test-results/
