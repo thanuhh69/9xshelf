@@ -8,10 +8,12 @@ import {
   CreditCard,
   Download,
   Edit3,
+  ExternalLink,
   FileText,
   FolderTree,
   Image as ImageIcon,
   ListOrdered,
+  MessageSquare,
   Package,
   Plus,
   RefreshCw,
@@ -43,6 +45,7 @@ type AdminTab =
   | 'orders'
   | 'taxonomy'
   | 'customers'
+  | 'reviews'
   | 'coupons'
   | 'upi'
   | 'audit';
@@ -54,8 +57,9 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: any }[] = [
   { id: 'orders', label: 'Orders', icon: Package },
   { id: 'taxonomy', label: 'Categories & Authors', icon: FolderTree },
   { id: 'customers', label: 'Customers & Admins', icon: Users },
+  { id: 'reviews', label: 'Reviews', icon: MessageSquare },
   { id: 'coupons', label: 'Coupons', icon: Tag },
-  { id: 'upi', label: 'UPI Settings', icon: Settings },
+  { id: 'upi', label: 'UPI & Site Settings', icon: Settings },
   { id: 'audit', label: 'Audit Logs', icon: FileText },
 ];
 
@@ -133,6 +137,8 @@ function AdminOperationsConsole() {
   const [approveNote, setApproveNote] = useState('');
   const [confirmReject, setConfirmReject] = useState<PaymentSubmission | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [confirmRefund, setConfirmRefund] = useState<{ id: string; order_number: string } | null>(null);
+  const [refundNote, setRefundNote] = useState('External UPI refund recorded by admin');
   const [actionBusy, setActionBusy] = useState(false);
 
   // Book editor state: null = closed, 'new' = creating new book, object = editing existing book
@@ -162,6 +168,13 @@ function AdminOperationsConsole() {
   const [couponVal, setCouponVal] = useState('10');
   const [promoteEmail, setPromoteEmail] = useState('');
   const [upiForm, setUpiForm] = useState<UpiSettings | null>(null);
+  const [siteForm, setSiteForm] = useState<{
+    brand_name: string;
+    tagline: string;
+    support_email: string;
+    support_hours: string;
+  } | null>(null);
+  const [reviewSearch, setReviewSearch] = useState('');
 
   useEffect(() => {
     document.title = 'Admin Panel — 9X Shelf by Quantum9X';
@@ -211,6 +224,16 @@ function AdminOperationsConsole() {
     queryFn: marketplaceApi.adminGetUpiSettings,
     enabled: tab === 'upi',
   });
+  const siteQ = useQuery({
+    queryKey: ['admin', 'site'],
+    queryFn: marketplaceApi.adminGetSiteSettings,
+    enabled: tab === 'upi',
+  });
+  const reviewsQ = useQuery({
+    queryKey: ['admin', 'reviews'],
+    queryFn: marketplaceApi.adminListReviews,
+    enabled: tab === 'reviews',
+  });
   const auditQ = useQuery({
     queryKey: ['admin', 'audit'],
     queryFn: marketplaceApi.adminListAuditLogs,
@@ -220,6 +243,10 @@ function AdminOperationsConsole() {
   useEffect(() => {
     if (upiQ.data && !upiForm) setUpiForm(upiQ.data);
   }, [upiQ.data, upiForm]);
+
+  useEffect(() => {
+    if (siteQ.data && !siteForm) setSiteForm(siteQ.data);
+  }, [siteQ.data, siteForm]);
 
   const refreshAll = () => {
     queryClient.invalidateQueries({ queryKey: ['admin'] });
@@ -316,6 +343,14 @@ function AdminOperationsConsole() {
       return `${u.full_name} ${u.email} ${u.roles.join(' ')}`.toLowerCase().includes(q);
     });
   }, [customersQ.data, customerSearch, customerFilter]);
+
+  const filteredReviews = useMemo(() => {
+    const q = reviewSearch.trim().toLowerCase();
+    return (reviewsQ.data ?? []).filter((r: any) => {
+      if (!q) return true;
+      return `${r.reviewer_name} ${r.title || ''} ${r.comment}`.toLowerCase().includes(q);
+    });
+  }, [reviewsQ.data, reviewSearch]);
 
   const filteredAudit = useMemo(() => {
     const q = auditSearch.trim().toLowerCase();
@@ -909,10 +944,18 @@ function AdminOperationsConsole() {
                                 size="sm"
                                 variant="secondary"
                                 onClick={async () => {
-                                  await marketplaceApi.adminUpdateBook(b.id, {
-                                    is_published: !b.is_published,
-                                  });
-                                  refreshAll();
+                                  try {
+                                    await marketplaceApi.adminUpdateBook(b.id, {
+                                      is_published: !b.is_published,
+                                    });
+                                    toast({
+                                      title: b.is_published ? 'Book unpublished' : 'Book published',
+                                      variant: 'success',
+                                    });
+                                    refreshAll();
+                                  } catch (err: any) {
+                                    toast({ title: 'Update failed', description: err?.message, variant: 'error' });
+                                  }
                                 }}
                               >
                                 {b.is_published ? 'Unpublish' : 'Publish'}
@@ -922,14 +965,30 @@ function AdminOperationsConsole() {
                                 size="sm"
                                 variant="outline"
                                 onClick={async () => {
-                                  await marketplaceApi.adminUpdateBook(b.id, {
-                                    is_featured: !b.is_featured,
-                                  });
-                                  refreshAll();
+                                  try {
+                                    await marketplaceApi.adminUpdateBook(b.id, {
+                                      is_featured: !b.is_featured,
+                                    });
+                                    toast({
+                                      title: b.is_featured ? 'Removed from featured' : 'Marked as featured',
+                                      variant: 'success',
+                                    });
+                                    refreshAll();
+                                  } catch (err: any) {
+                                    toast({ title: 'Update failed', description: err?.message, variant: 'error' });
+                                  }
                                 }}
                               >
                                 {b.is_featured ? 'Unfeature' : 'Feature'}
                               </Button>
+                              {b.is_published && (
+                                <Button asChild type="button" size="sm" variant="ghost">
+                                  <a href={`/books/${b.slug}`} target="_blank" rel="noreferrer">
+                                    <ExternalLink className="h-3.5 w-3.5" />
+                                    View
+                                  </a>
+                                </Button>
+                              )}
                             </div>
                           </div>
 
@@ -1048,9 +1107,13 @@ function AdminOperationsConsole() {
                             size="sm"
                             variant="secondary"
                             onClick={async () => {
-                              await marketplaceApi.adminReopenOrder(o.id);
-                              toast({ title: `Reopened ${o.order_number}`, variant: 'success' });
-                              refreshAll();
+                              try {
+                                await marketplaceApi.adminReopenOrder(o.id);
+                                toast({ title: `Reopened ${o.order_number}`, variant: 'success' });
+                                refreshAll();
+                              } catch (err: any) {
+                                toast({ title: 'Could not reopen order', description: err?.message, variant: 'error' });
+                              }
                             }}
                           >
                             Reopen
@@ -1061,15 +1124,9 @@ function AdminOperationsConsole() {
                             type="button"
                             size="sm"
                             variant="outline"
-                            onClick={async () => {
-                              await marketplaceApi.adminRefundOrder(
-                                o.id,
-                                'REFUNDED',
-                                'External UPI refund recorded by admin',
-                              );
-                              toast({ title: `Recorded refund for ${o.order_number}` });
-                              refreshAll();
-                            }}
+                            onClick={() =>
+                              setConfirmRefund({ id: o.id, order_number: o.order_number })
+                            }
                           >
                             Mark Refunded
                           </Button>
@@ -1308,8 +1365,20 @@ function AdminOperationsConsole() {
                           size="sm"
                           variant={u.is_active ? 'secondary' : 'outline'}
                           onClick={async () => {
-                            await marketplaceApi.adminToggleCustomer(u.id, !u.is_active);
-                            refreshAll();
+                            try {
+                              await marketplaceApi.adminToggleCustomer(u.id, !u.is_active);
+                              toast({
+                                title: u.is_active ? 'User suspended' : 'User reactivated',
+                                variant: 'success',
+                              });
+                              refreshAll();
+                            } catch (err: any) {
+                              toast({
+                                title: 'Could not update user status',
+                                description: err?.message,
+                                variant: 'error',
+                              });
+                            }
                           }}
                         >
                           {u.is_active ? 'Active' : 'Suspended'}
@@ -1330,20 +1399,89 @@ function AdminOperationsConsole() {
           </div>
         )}
 
+        {/* 6.5. REVIEWS MODERATION */}
+        {tab === 'reviews' && (
+          <div className="space-y-4">
+            <AdminSearchBar
+              value={reviewSearch}
+              onChange={setReviewSearch}
+              placeholder="Search verified buyer reviews by reviewer name, title, or comment..."
+              count={filteredReviews.length}
+              total={(reviewsQ.data ?? []).length}
+            />
+            <div className="overflow-x-auto rounded-2xl border border-[#E6E8EF] bg-white shadow-sm">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="border-b border-[#E6E8EF] bg-[#EEF4FF]/70 text-[#5B6578]">
+                  <tr>
+                    <th className="px-4 py-3">Reviewer</th>
+                    <th className="px-4 py-3">Rating</th>
+                    <th className="px-4 py-3">Review</th>
+                    <th className="px-4 py-3 text-right">Visibility</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E6E8EF]">
+                  {filteredReviews.map((r: any) => (
+                    <tr key={r.id}>
+                      <td className="px-4 py-3 font-semibold text-[#1F2A44]">{r.reviewer_name}</td>
+                      <td className="px-4 py-3 font-bold text-[#1F2A44]">{r.rating} / 5</td>
+                      <td className="px-4 py-3 text-[#5B6578]">
+                        {r.title && <div className="font-semibold text-[#1F2A44]">{r.title}</div>}
+                        <div>{r.comment}</div>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={r.is_visible ? 'secondary' : 'outline'}
+                          onClick={async () => {
+                            try {
+                              await marketplaceApi.adminToggleReview(r.id, !r.is_visible);
+                              toast({
+                                title: r.is_visible ? 'Review hidden' : 'Review made visible',
+                                variant: 'success',
+                              });
+                              refreshAll();
+                            } catch (err: any) {
+                              toast({ title: 'Update failed', description: err?.message, variant: 'error' });
+                            }
+                          }}
+                        >
+                          {r.is_visible ? 'Visible' : 'Hidden'}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredReviews.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-8 text-center text-[#5B6578]">
+                        No verified buyer reviews submitted yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
         {/* 7. COUPONS */}
         {tab === 'coupons' && (
           <div className="space-y-4">
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                await marketplaceApi.adminCreateCoupon({
-                  code: couponCode,
-                  discount_type: couponType,
-                  discount_value: Number(couponVal),
-                });
-                setCouponCode('');
-                refreshAll();
-                toast({ title: 'Coupon created', variant: 'success' });
+                try {
+                  await marketplaceApi.adminCreateCoupon({
+                    code: couponCode,
+                    discount_type: couponType,
+                    discount_value: Number(couponVal),
+                  });
+                  setCouponCode('');
+                  refreshAll();
+                  toast({ title: 'Coupon created', variant: 'success' });
+                } catch (err: any) {
+                  toast({ title: 'Could not create coupon', description: err?.message, variant: 'error' });
+                }
               }}
               className="flex flex-wrap gap-2"
             >
@@ -1390,8 +1528,13 @@ function AdminOperationsConsole() {
                     size="sm"
                     variant="ghost"
                     onClick={async () => {
-                      await marketplaceApi.adminDeleteCoupon(c.id);
-                      refreshAll();
+                      try {
+                        await marketplaceApi.adminDeleteCoupon(c.id);
+                        toast({ title: `Deleted coupon ${c.code}`, variant: 'success' });
+                        refreshAll();
+                      } catch (err: any) {
+                        toast({ title: 'Delete failed', description: err?.message, variant: 'error' });
+                      }
                     }}
                   >
                     Delete
@@ -1554,6 +1697,36 @@ function AdminOperationsConsole() {
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#1F2A44]">
+                Active UPI Checkout Methods
+              </label>
+              <div className="flex flex-wrap gap-4 text-xs font-medium text-[#1F2A44]">
+                {[
+                  { id: 'qr', label: 'QR Code Scanner' },
+                  { id: 'upi_id', label: 'Copy UPI ID' },
+                  { id: 'upi_intent', label: 'Open UPI App Deep Link' },
+                ].map((m) => {
+                  const checked = upiForm.active_methods.includes(m.id);
+                  return (
+                    <label key={m.id} className="inline-flex cursor-pointer items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          const next = e.target.checked
+                            ? Array.from(new Set([...upiForm.active_methods, m.id]))
+                            : upiForm.active_methods.filter((x) => x !== m.id);
+                          setUpiForm({ ...upiForm, active_methods: next });
+                        }}
+                      />
+                      {m.label}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#1F2A44]">
                 Checkout Instructions
               </label>
               <textarea
@@ -1564,6 +1737,66 @@ function AdminOperationsConsole() {
               />
             </div>
             <Button type="submit">Save UPI Settings</Button>
+          </form>
+        )}
+
+        {tab === 'upi' && siteForm && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                await marketplaceApi.adminUpdateSiteSettings(siteForm);
+                toast({ title: 'Site settings saved', variant: 'success' });
+                queryClient.invalidateQueries({ queryKey: ['admin', 'site'] });
+              } catch (err: any) {
+                toast({ title: 'Could not save site settings', description: err?.message, variant: 'error' });
+              }
+            }}
+            className="surface-card mt-6 max-w-2xl space-y-4 rounded-3xl p-6"
+          >
+            <h2 className="font-serif text-xl font-bold text-[#1F2A44]">
+              Platform Support &amp; Brand Settings
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#1F2A44]">Brand Name</label>
+                <Input
+                  value={siteForm.brand_name}
+                  onChange={(e) => setSiteForm({ ...siteForm, brand_name: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#1F2A44]">Tagline</label>
+                <Input
+                  value={siteForm.tagline}
+                  onChange={(e) => setSiteForm({ ...siteForm, tagline: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#1F2A44]">
+                  Support Email
+                </label>
+                <Input
+                  type="email"
+                  value={siteForm.support_email}
+                  onChange={(e) => setSiteForm({ ...siteForm, support_email: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#1F2A44]">
+                  Support Hours
+                </label>
+                <Input
+                  value={siteForm.support_hours}
+                  onChange={(e) => setSiteForm({ ...siteForm, support_hours: e.target.value })}
+                />
+              </div>
+            </div>
+            <Button type="submit" variant="secondary">
+              Save Site Settings
+            </Button>
           </form>
         )}
 
@@ -1680,6 +1913,56 @@ function AdminOperationsConsole() {
                 onClick={handleRejectPayment}
               >
                 {actionBusy ? 'Rejecting...' : 'Confirm Reject'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Confirmation Modal: Record External UPI Refund */}
+      {confirmRefund && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2A44]/35 p-4 backdrop-blur-xs">
+          <div className="surface-card w-full max-w-md rounded-3xl border-[#FCA5A5] p-6 shadow-card-hover">
+            <h3 className="font-serif text-xl font-bold text-[#1F2A44]">
+              Confirm External Refund ({confirmRefund.order_number})
+            </h3>
+            <p className="mt-2 text-xs text-[#5B6578]">
+              This marks the order <strong>REFUNDED</strong>, excludes it from revenue analytics,
+              and revokes the customer&apos;s library access. Refunds happen externally via your
+              bank/UPI app.
+            </p>
+            <Input
+              className="mt-4"
+              placeholder="Refund reference / note *"
+              value={refundNote}
+              onChange={(e) => setRefundNote(e.target.value)}
+            />
+            <div className="mt-5 flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setConfirmRefund(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={actionBusy}
+                onClick={async () => {
+                  setActionBusy(true);
+                  try {
+                    await marketplaceApi.adminRefundOrder(
+                      confirmRefund.id,
+                      'REFUNDED',
+                      refundNote.trim() || 'External UPI refund recorded by admin',
+                    );
+                    toast({ title: `Recorded refund for ${confirmRefund.order_number}` });
+                    setConfirmRefund(null);
+                    refreshAll();
+                  } catch (err: any) {
+                    toast({ title: 'Refund update failed', description: err?.message, variant: 'error' });
+                  } finally {
+                    setActionBusy(false);
+                  }
+                }}
+              >
+                {actionBusy ? 'Recording...' : 'Confirm Refund & Revoke Access'}
               </Button>
             </div>
           </div>

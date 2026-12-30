@@ -73,6 +73,15 @@ class Settings(BaseSettings):
             cleaned = "postgresql+psycopg://" + cleaned[len("postgresql://"):]
         return cleaned
 
+    @field_validator("SUPABASE_URL")
+    @classmethod
+    def sanitize_supabase_url(cls, v: str) -> str:
+        cleaned = v.strip().rstrip("/")
+        for suffix in ("/rest/v1", "/storage/v1"):
+            if cleaned.endswith(suffix):
+                cleaned = cleaned[: -len(suffix)].rstrip("/")
+        return cleaned
+
     @field_validator("ENVIRONMENT")
     @classmethod
     def validate_environment(cls, v: str) -> str:

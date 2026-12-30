@@ -261,6 +261,15 @@ def admin_update_book(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Book not found.")
 
     update_data = payload.model_dump(exclude_unset=True)
+    if "slug" in update_data and update_data["slug"]:
+        new_slug = update_data["slug"].strip()
+        conflict = db.scalar(select(Book).where(Book.slug == new_slug, Book.id != book.id))
+        if conflict is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Another book already uses this URL slug.",
+            )
+        update_data["slug"] = new_slug
     author_ids = update_data.pop("author_ids", None)
     preview_pages = update_data.pop("preview_pages", None)
 

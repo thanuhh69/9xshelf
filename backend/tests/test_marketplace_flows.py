@@ -384,3 +384,194 @@ def test_admin_can_upload_upi_qr_scanner_and_update_upi_settings(client: TestCli
     assert pub["upi_id"] == "thanush@okaxis"
     assert pub["mobile_upi_number"] == "9876543210"
     assert pub["qr_image_url"] == qr_url
+
+
+def test_complete_admin_portal_operations_end_to_end(client: TestClient) -> None:
+    """Verify every Admin Portal tab: categories, authors, books, cover/PDFs, index, concepts, samples, coupons, customers, reviews, settings, audit logs."""
+    # 1. Category + Author creation
+    cat_res = client.post(
+        "/api/v1/admin/categories",
+        json={"name": "Full Stack Python", "slug": "full-stack-python"},
+        headers=ADMIN_HDR,
+    )
+    assert cat_res.status_code == 201
+    cat_id = cat_res.json()["id"]
+    # Duplicate category slug returns 409
+    assert (
+        client.post(
+            "/api/v1/admin/categories",
+            json={"name": "Full Stack Python 2", "slug": "full-stack-python"},
+            headers=ADMIN_HDR,
+        ).status_code
+        == 409
+    )
+
+    auth_res = client.post(
+        "/api/v1/admin/authors",
+        json={"name": "Thanush Author", "slug": "thanush-author"},
+        headers=ADMIN_HDR,
+    )
+    assert auth_res.status_code == 201
+    author_id = auth_res.json()["id"]
+
+    # 2. Create draft book (not purchasable yet because no original PDF & not published)
+    book_res = client.post(
+        "/api/v1/admin/books",
+        json={
+            "title": "Python with Full Stack",
+            "slug": "python-with-full-stack",
+            "subtitle": "FastAPI, React & PostgreSQL",
+            "category_id": cat_id,
+            "author_ids": [author_id],
+            "price_inr": 199,
+            "discount_price_inr": 149,
+            "language": "English",
+            "page_count": 240,
+            "short_summary": "Build real full-stack apps with Python.",
+            "description": "Step-by-step full stack handbook.",
+            "rights_confirmed": True,
+            "is_published": False,
+        },
+        headers=ADMIN_HDR,
+    )
+    assert book_res.status_code == 201
+    book = book_res.json()
+    book_id = book["id"]
+    assert book["is_purchasable"] is False
+
+    # 3. Upload Cover Page, Preview PDF, and Private Original PDF
+    png_bytes = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\xff\xff?"
+        b"\x00\x05\xfe\x02\xfeA\x89\x18\xf6\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    pdf_bytes = b"%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF"
+
+    cov = client.post(
+        f"/api/v1/admin/books/{book_id}/upload-cover",
+        files={"file": ("cover.png", png_bytes, "image/png")},
+        headers=ADMIN_HDR,
+    )
+    assert cov.status_code == 200
+    assert cov.json()["cover_image_url"]
+
+    prev = client.post(
+        f"/api/v1/admin/books/{book_id}/upload-preview-pdf",
+        files={"file": ("preview.pdf", pdf_bytes, "application/pdf")},
+        headers=ADMIN_HDR,
+    )
+    assert prev.status_code == 200
+    assert prev.json()["preview_pdf_url"]
+
+    orig = client.post(
+        f"/api/v1/admin/books/{book_id}/upload-pdf",
+        files={"file": ("full.pdf", pdf_bytes, "application/pdf")},
+        headers=ADMIN_HDR,
+    )
+    assert orig.status_code == 200
+    assert orig.json()["has_original_pdf"] is True
+
+    # 4. Save Book Index (Chapters), Concepts, Sample Pages, and Publish
+    ch_res = client.put(
+        f"/api/v1/admin/books/{book_id}/chapters",
+        json=[
+            {"chapter_number": 1, "title": "Python Setup & Virtualenvs", "summary": "Environment basics", "start_page": 1},
+            {"chapter_number": 2, "title": "FastAPI & SQLAlchemy", "summary": "REST APIs & DB", "start_page": 35},
+        ],
+        headers=ADMIN_HDR,
+    )
+    assert ch_res.status_code == 200
+    assert len(ch_res.json()["chapters"]) == 2
+
+    con_res = client.put(
+        f"/api/v1/admin/books/{book_id}/concepts",
+        json=[
+            {"order_index": 1, "title": "Clean REST APIs", "summary": "Design typed Pydantic routes with FastAPI.", "chapter_label": "Ch 2"},
+        ],
+        headers=ADMIN_HDR,
+    )
+    assert con_res.status_code == 200
+    assert len(con_res.json()["concepts"]) == 1
+
+    pub_res = client.patch(
+        f"/api/v1/admin/books/{book_id}",
+        json={
+            "is_published": True,
+            "is_featured": True,
+            "preview_pages": [
+                {"page_number": 1, "chapter_title": "Ch 1", "heading": "Why Python?", "excerpt": "Clean syntax and fast shipping."}
+            ],
+        },
+        headers=ADMIN_HDR,
+    )
+    assert pub_res.status_code == 200
+    assert pub_res.json()["is_purchasable"] is True
+    assert len(pub_res.json()["preview_pages"]) == 1
+
+    # Duplicate slug check on PATCH returns 409
+    conflict_res = client.patch(
+        f"/api/v1/admin/books/{book_id}",
+        json={"slug": "python-programming-zero-to-project-builder"},
+        headers=ADMIN_HDR,
+    )
+    assert conflict_res.status_code == 409
+
+    # 5. Coupons create, list, delete
+    cp = client.post(
+        "/api/v1/admin/coupons",
+        json={"code": "LAUNCH20", "discount_type": "percentage", "discount_value": 20},
+        headers=ADMIN_HDR,
+    )
+    assert cp.status_code == 201
+    cp_id = cp.json()["id"]
+    assert any(c["code"] == "LAUNCH20" for c in client.get("/api/v1/admin/coupons", headers=ADMIN_HDR).json())
+    assert client.delete(f"/api/v1/admin/coupons/{cp_id}", headers=ADMIN_HDR).status_code == 204
+
+    # 6. Customers management + admin self-suspension guard
+    client.get("/api/v1/users/me", headers=CUSTOMER_1)
+    customers = client.get("/api/v1/admin/customers", headers=ADMIN_HDR).json()
+    admin_row = next(u for u in customers if "admin" in u["roles"])
+    cust_row = next(u for u in customers if "admin" not in u["roles"])
+    # Admin cannot suspend themselves
+    assert (
+        client.patch(
+            f"/api/v1/admin/customers/{admin_row['id']}/status",
+            json={"is_active": False},
+            headers=ADMIN_HDR,
+        ).status_code
+        == 400
+    )
+    # Admin can suspend & reactivate a customer
+    assert (
+        client.patch(
+            f"/api/v1/admin/customers/{cust_row['id']}/status",
+            json={"is_active": False},
+            headers=ADMIN_HDR,
+        ).status_code
+        == 200
+    )
+    assert (
+        client.patch(
+            f"/api/v1/admin/customers/{cust_row['id']}/status",
+            json={"is_active": True},
+            headers=ADMIN_HDR,
+        ).status_code
+        == 200
+    )
+
+    # 7. Site settings & Reviews endpoint & Audit logs
+    site_upd = client.put(
+        "/api/v1/admin/settings/site",
+        json={
+            "brand_name": "9X Shelf by Quantum9X",
+            "tagline": "Discover. Read. Grow.",
+            "support_email": "support@quantum9x.com",
+            "support_hours": "9:00 AM – 9:00 PM IST",
+        },
+        headers=ADMIN_HDR,
+    )
+    assert site_upd.status_code == 200
+    assert client.get("/api/v1/admin/reviews", headers=ADMIN_HDR).status_code == 200
+    logs = client.get("/api/v1/admin/audit-logs", headers=ADMIN_HDR).json()
+    actions = {l["action"] for l in logs}
+    assert {"book.created", "book.cover_uploaded", "book.chapters_updated", "book.concepts_updated"}.issubset(actions)

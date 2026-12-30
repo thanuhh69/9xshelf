@@ -85,17 +85,29 @@ def upload_bytes(
     object_path = f"{folder.strip('/')}/{uuid.uuid4().hex}.{ext}"
 
     if _has_supabase():
-        client = _get_supabase_client()
-        bucket = settings.SUPABASE_PRIVATE_BUCKET if is_private else settings.SUPABASE_PUBLIC_BUCKET
-        client.storage.from_(bucket).upload(
-            path=object_path,
-            file=data,
-            file_options={"content-type": content_type, "upsert": "false"},
-        )
-        if is_private:
-            return object_path, None
-        public_url = client.storage.from_(bucket).get_public_url(object_path)
-        return object_path, public_url
+        try:
+            client = _get_supabase_client()
+            bucket = settings.SUPABASE_PRIVATE_BUCKET if is_private else settings.SUPABASE_PUBLIC_BUCKET
+            client.storage.from_(bucket).upload(
+                path=object_path,
+                file=data,
+                file_options={"content-type": content_type, "upsert": "false"},
+            )
+            if is_private:
+                return object_path, None
+            public_url = client.storage.from_(bucket).get_public_url(object_path)
+            if isinstance(public_url, str):
+                public_url = public_url.rstrip("?")
+            return object_path, public_url
+        except Exception as exc:
+            print(f"[storage] Supabase upload failed (bucket={settings.SUPABASE_PRIVATE_BUCKET if is_private else settings.SUPABASE_PUBLIC_BUCKET}): {type(exc).__name__}: {exc}", flush=True)
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=(
+                    f"Storage upload failed ({type(exc).__name__}). "
+                    f"Verify Supabase buckets ('{settings.SUPABASE_PUBLIC_BUCKET}', '{settings.SUPABASE_PRIVATE_BUCKET}') and SUPABASE_SERVICE_ROLE_KEY."
+                ),
+            ) from exc
 
     # Local dev/test filesystem storage (never used when Supabase is configured)
     bucket_dir = "private" if is_private else "public"

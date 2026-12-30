@@ -325,6 +325,35 @@ export const marketplaceApi = {
     });
   },
   adminListAuditLogs: () => apiRequest<any[]>('/admin/audit-logs', { auth: true }),
+  adminListReviews: () => apiRequest<any[]>('/admin/reviews', { auth: true }),
+  adminToggleReview: (reviewId: string, isVisible: boolean) =>
+    apiRequest<any>(`/admin/reviews/${reviewId}?is_visible=${isVisible}`, {
+      method: 'PATCH',
+      auth: true,
+    }),
+  adminGetSiteSettings: () =>
+    apiRequest<{
+      brand_name: string;
+      tagline: string;
+      support_email: string;
+      support_hours: string;
+    }>('/admin/settings/site', { auth: true }),
+  adminUpdateSiteSettings: (payload: {
+    brand_name: string;
+    tagline: string;
+    support_email: string;
+    support_hours: string;
+  }) =>
+    apiRequest<{
+      brand_name: string;
+      tagline: string;
+      support_email: string;
+      support_hours: string;
+    }>('/admin/settings/site', {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
   adminListAdmins: () => apiRequest<any[]>('/admin/admins', { auth: true }),
   adminPromoteUser: (email: string) =>
     apiRequest<any>('/admin/admins/promote', {
