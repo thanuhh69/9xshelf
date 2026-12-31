@@ -7,8 +7,7 @@ interface BrandLogoProps {
 }
 
 /**
- * Distinctive 9X Shelf monogram with minimal architectural open-book shelf base,
- * styled for the bright Warm Ivory & Soft Navy daylight theme.
+ * Official 9X Shelf by Quantum9X owl & open-book emblem paired with brand wordmark.
  */
 export function BrandLogo({
   variant = 'full',
@@ -17,43 +16,24 @@ export function BrandLogo({
 }: BrandLogoProps) {
   return (
     <div className={cn('inline-flex items-center gap-2.5 select-none group', className)}>
-      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E6E8EF] bg-white shadow-sm transition-all duration-300 group-hover:border-[#F2B84B] group-hover:shadow-honey-glow">
-        <svg viewBox="0 0 64 64" fill="none" className="h-8 w-8" aria-hidden="true">
-          <path
-            d="M11 49C18.5 45.6 25.5 45.6 32 49C38.5 45.6 45.5 45.6 53 49"
-            stroke="#F2B84B"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-          />
-          <line
-            x1="32"
-            y1="49"
-            x2="32"
-            y2="42.5"
-            stroke="#F2B84B"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-          <path
-            d="M26.5 23C26.5 26.87 23.37 30 19.5 30C15.63 30 12.5 26.87 12.5 23C12.5 19.13 15.63 16 19.5 16C23.37 16 26.5 19.13 26.5 23ZM26.5 23V31.5C26.5 36.2 23 39.5 18 39.5H15"
-            stroke="#1F2A44"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M35.5 16.5L50 39M50 16.5L35.5 39"
-            stroke="#3457C9"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-        </svg>
-      </div>
+      <img
+        src="/logo-mark.png"
+        alt="9X Shelf"
+        width={40}
+        height={40}
+        loading="eager"
+        decoding="async"
+        className={cn(
+          'shrink-0 rounded-xl object-contain shadow-sm transition-transform duration-200 group-hover:scale-[1.04]',
+          variant === 'mark' ? 'h-11 w-11' : 'h-10 w-10',
+        )}
+      />
 
       {variant !== 'mark' && (
         <div className="flex flex-col leading-none">
-          <span className="font-serif text-lg font-bold tracking-tight text-[#1F2A44] sm:text-xl">
-            9X Shelf
+          <span className="font-sans text-lg font-extrabold tracking-tight sm:text-xl">
+            <span className="text-[#1F2A44]">9X </span>
+            <span className="text-[#2F54C7]">Shelf</span>
           </span>
           {variant === 'full' && showSubtext && (
             <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#5B6578]">

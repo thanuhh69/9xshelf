@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!assets/|favicon\\.svg|hero-library-bg\\.webp|robots\\.txt|sitemap\\.xml).*)",
+      "source": "/((?!assets/|favicon\\.svg|favicon\\.png|apple-touch-icon\\.png|logo-mark\\.png|logo-full\\.png|og-image\\.png|hero-library-bg\\.webp|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/index.html"
     }
   ],
@@ -20,7 +20,7 @@
       ]
     },
     {
-      "source": "/(assets/.*|hero-library-bg\\.webp)",
+      "source": "/(assets/.*|hero-library-bg\\.webp|logo-mark\\.png|logo-full\\.png|favicon\\.png|apple-touch-icon\\.png|og-image\\.png)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]

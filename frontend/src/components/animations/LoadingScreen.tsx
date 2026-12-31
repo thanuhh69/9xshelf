@@ -61,52 +61,39 @@ export function LoadingScreen() {
           className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#FFFDF8] px-6"
         >
           <div className="relative flex flex-col items-center">
-            <div className="relative flex h-28 w-44 items-center justify-center perspective-1200">
-              <motion.div
-                initial={{ rotateY: 0, x: 0, opacity: 0.45 }}
-                animate={{ rotateY: -46, x: -34, opacity: 1 }}
-                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                className="h-24 w-16 origin-right rounded-l-md border border-[#E6E8EF] bg-[#EEF4FF] shadow-card"
+            <motion.div
+              initial={{ scale: 0.88, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="flex h-24 w-24 items-center justify-center"
+            >
+              <img
+                src="/logo-mark.png"
+                alt="9X Shelf"
+                width={96}
+                height={96}
+                loading="eager"
+                decoding="async"
+                className="h-24 w-24 rounded-2xl object-contain shadow-card"
               />
-              <motion.div
-                initial={{ scaleY: 0.2, opacity: 0 }}
-                animate={{ scaleY: 1, opacity: 1 }}
-                transition={{ duration: 0.5 }}
-                className="h-24 w-[3px] rounded-full bg-[#F2B84B]"
-              />
-              <motion.div
-                initial={{ rotateY: 0, x: 0, opacity: 0.45 }}
-                animate={{ rotateY: 46, x: 34, opacity: 1 }}
-                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                className="h-24 w-16 origin-left rounded-r-md border border-[#E6E8EF] bg-[#FFEFE5] shadow-card"
-              />
-              <motion.div
-                initial={{ scale: 0.85, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.6, delay: 0.12 }}
-                className="absolute inset-0 flex items-center justify-center"
-              >
-                <span className="font-serif text-3xl font-bold tracking-tight text-[#1F2A44]">
-                  9<span className="text-[#3457C9]">X</span>
-                </span>
-              </motion.div>
-            </div>
+            </motion.div>
 
             <motion.p
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.25 }}
-              className="mt-4 font-serif text-xl font-bold text-[#1F2A44]"
+              transition={{ duration: 0.3, delay: 0.1 }}
+              className="mt-4 font-sans text-2xl font-extrabold tracking-tight"
             >
-              9X Shelf <span className="font-sans text-xs font-semibold uppercase tracking-widest text-[#5B6578]">by Quantum9X</span>
+              <span className="text-[#1F2A44]">9X </span>
+              <span className="text-[#2F54C7]">Shelf</span>
             </motion.p>
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.4, delay: 0.4 }}
-              className="mt-1 text-xs font-medium uppercase tracking-[0.24em] text-[#3457C9]"
+              transition={{ duration: 0.3, delay: 0.16 }}
+              className="mt-1 text-xs font-semibold uppercase tracking-[0.24em] text-[#5B6578]"
             >
-              Discover. Read. Grow.
+              by Quantum9X
             </motion.p>
           </div>
 
