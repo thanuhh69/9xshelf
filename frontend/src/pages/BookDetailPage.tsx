@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { getBookBySlug, getRelatedBooks, submitBookReview } from '@/services/catalogService';
 import { marketplaceApi } from '@/services/marketplaceService';
-import { BookDetailStage3D } from '@/components/three/BookDetailStage3D';
+import { BookCover2D } from '@/components/books/BookCover2D';
 import { ConceptPreviewPanel } from '@/components/books/ConceptPreviewPanel';
 import { BookCard3D } from '@/components/books/BookCard3D';
 import { Badge } from '@/components/ui/badge';
@@ -25,6 +25,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatINR } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+
+const BookDetailStage3D = lazy(() =>
+  import('@/components/three/BookDetailStage3D').then((m) => ({ default: m.BookDetailStage3D })),
+);
 
 export function BookDetailPage() {
   const { slug = '' } = useParams();
@@ -234,12 +238,28 @@ export function BookDetailPage() {
         {/* Full-Width Two-Column Desktop / Stacked Mobile */}
         <div className="mt-6 grid items-start gap-8 lg:grid-cols-[0.92fr_1.08fr] lg:gap-12 xl:gap-16">
           <div>
-            <BookDetailStage3D
-              book={book}
-              isOpen={isBookOpen}
-              flatView={flatView}
-              onToggleOpen={() => setIsBookOpen((prev) => !prev)}
-            />
+            <Suspense
+              fallback={
+                <div className="flex h-[360px] w-full items-center justify-center rounded-3xl border border-[#E6E8EF] bg-[#EEF4FF]/70 p-6 sm:h-[470px]">
+                  <div className="w-52 sm:w-60">
+                    <BookCover2D
+                      title={book.title}
+                      subtitle={book.subtitle}
+                      author={book.authorName}
+                      category={book.category.name}
+                      coverImageUrl={book.coverImageUrl}
+                    />
+                  </div>
+                </div>
+              }
+            >
+              <BookDetailStage3D
+                book={book}
+                isOpen={isBookOpen}
+                flatView={flatView}
+                onToggleOpen={() => setIsBookOpen((prev) => !prev)}
+              />
+            </Suspense>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <Button type="button" size="sm" variant="secondary" onClick={handleOpenPreview}>
                 <BookOpen className="h-4 w-4 text-[#3457C9]" />
@@ -514,7 +534,7 @@ export function BookDetailPage() {
       </div>
 
       {/* STICKY BUY NOW BAR (White, high-contrast, touch-friendly) */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E6E8EF] bg-white/95 shadow-sheet backdrop-blur-md">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E6E8EF] bg-white/98 shadow-sheet">
         <div className="page-shell flex items-center justify-between gap-3 py-3">
           <div className="min-w-0">
             <p className="truncate font-serif text-sm font-bold text-[#1F2A44] sm:text-base">

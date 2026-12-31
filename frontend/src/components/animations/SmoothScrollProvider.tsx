@@ -1,31 +1,9 @@
-import { useEffect, type ReactNode } from 'react';
-import Lenis from 'lenis';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import type { ReactNode } from 'react';
 
+/**
+ * Uses native hardware-accelerated compositor scrolling for zero input latency
+ * on Windows, laptops, and mobile devices alongside interactive 3D canvases.
+ */
 export function SmoothScrollProvider({ children }: { children: ReactNode }) {
-  const reducedMotion = usePrefersReducedMotion();
-
-  useEffect(() => {
-    if (reducedMotion) return;
-
-    const lenis = new Lenis({
-      duration: 1.05,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-    });
-
-    let rafId = 0;
-    const raf = (time: number) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    };
-    rafId = requestAnimationFrame(raf);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
-    };
-  }, [reducedMotion]);
-
   return <>{children}</>;
 }

@@ -1,5 +1,5 @@
 import { apiRequest, resolveMediaUrl } from '@/services/apiClient';
-import type { Book, BookCategory, BookQueryFilters } from '@/types/book';
+import type { Book, BookCategory, BookPreviewPage, BookQueryFilters } from '@/types/book';
 
 export interface PaginatedBooksResult {
   items: Book[];
@@ -15,6 +15,19 @@ interface ApiCategory {
   slug: string;
   description: string;
   book_count: number;
+}
+
+interface ApiPreviewPageRaw {
+  pageNumber?: number;
+  page_number?: number;
+  chapterTitle?: string;
+  chapter_title?: string;
+  heading?: string;
+  paragraphs?: string[] | string;
+  excerpt?: string;
+  codeSnippet?: BookPreviewPage['codeSnippet'];
+  code_snippet?: BookPreviewPage['codeSnippet'];
+  takeaway?: string;
 }
 
 interface ApiBook {
@@ -54,7 +67,7 @@ interface ApiBook {
     summary: string;
     start_page?: number | null;
   }[];
-  preview_pages: Book['previewPages'];
+  preview_pages: ApiPreviewPageRaw[];
   reviews: {
     id: string;
     reviewer_name: string;
@@ -64,6 +77,38 @@ interface ApiBook {
     created_at: string;
     verified_purchase: boolean;
   }[];
+}
+
+function normalizePreviewPages(rawPages?: ApiPreviewPageRaw[] | null): BookPreviewPage[] {
+  if (!Array.isArray(rawPages)) return [];
+  return rawPages
+    .filter((p): p is ApiPreviewPageRaw => Boolean(p && typeof p === 'object'))
+    .map((p, idx) => {
+      let paragraphs: string[] = [];
+      if (Array.isArray(p.paragraphs)) {
+        paragraphs = p.paragraphs.map((item) => String(item ?? '').trim()).filter(Boolean);
+      } else if (typeof p.paragraphs === 'string' && p.paragraphs.trim()) {
+        paragraphs = p.paragraphs
+          .split(/\r?\n\s*\r?\n/)
+          .map((item) => item.trim())
+          .filter(Boolean);
+      } else if (typeof p.excerpt === 'string' && p.excerpt.trim()) {
+        paragraphs = p.excerpt
+          .split(/\r?\n\s*\r?\n/)
+          .map((item) => item.trim())
+          .filter(Boolean);
+      }
+
+      return {
+        pageNumber: Number(p.pageNumber ?? p.page_number ?? idx + 1) || idx + 1,
+        chapterTitle: String(p.chapterTitle ?? p.chapter_title ?? `Sample ${idx + 1}`),
+        heading: String(p.heading ?? ''),
+        paragraphs,
+        codeSnippet: p.codeSnippet ?? p.code_snippet ?? undefined,
+        takeaway: p.takeaway ? String(p.takeaway) : undefined,
+      };
+    })
+    .filter((p) => p.heading || p.paragraphs.length > 0);
 }
 
 function mapCategory(cat: ApiCategory): BookCategory {
@@ -114,7 +159,7 @@ function mapBook(b: ApiBook): Book {
       summary: ch.summary,
       startPage: ch.start_page ?? undefined,
     })),
-    previewPages: b.preview_pages || [],
+    previewPages: normalizePreviewPages(b.preview_pages),
     reviews: (b.reviews || []).map((r) => ({
       id: r.id,
       reviewerName: r.reviewer_name,

@@ -125,13 +125,20 @@ export function BookDetailStage3D({
       <WebGLErrorBoundary fallback={fallback}>
         <Canvas
           shadows
-          dpr={[1, 1.75]}
+          dpr={[1, 1.5]}
           frameloop={isVisible ? 'always' : 'demand'}
           camera={{ position: [0, 0.18, isOpen ? 7.6 : 6.4], fov: 36 }}
           gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
         >
           <hemisphereLight args={['#EEF4FF', '#FFF6E8', 1.2]} />
-          <directionalLight position={[4, 7, 7]} intensity={1.55} color="#FFFDF8" castShadow />
+          <directionalLight
+            position={[4, 7, 7]}
+            intensity={1.55}
+            color="#FFFDF8"
+            castShadow
+            shadow-mapSize-width={512}
+            shadow-mapSize-height={512}
+          />
           <directionalLight position={[-5, 3, 5]} intensity={0.6} color="#E0ECFF" />
 
           <Suspense fallback={null}>
@@ -145,8 +152,10 @@ export function BookDetailStage3D({
               position={[0, -1.9, 0]}
               opacity={0.22}
               scale={7}
-              blur={2.5}
+              blur={2.4}
               far={4}
+              frames={1}
+              resolution={256}
               color="#1F2A44"
             />
             <OrbitControls
@@ -161,7 +170,7 @@ export function BookDetailStage3D({
       </WebGLErrorBoundary>
 
       <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap">
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#E6E8EF] bg-white/95 px-3.5 py-1 text-[11px] font-medium text-[#5B6578] shadow-sm backdrop-blur">
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#E6E8EF] bg-white/95 px-3.5 py-1 text-[11px] font-medium text-[#5B6578] shadow-sm">
           {isTouch
             ? `Swipe to rotate · Tap book to ${isOpen ? 'close' : 'open'}`
             : `Drag to rotate · Click book to ${isOpen ? 'close' : 'open'}`}

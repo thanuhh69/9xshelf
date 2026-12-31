@@ -340,7 +340,7 @@ export function ConceptPreviewPanel({
                     </h3>
 
                     <div className="mt-4 space-y-4 text-sm leading-7 text-[#1F2A44]/90 sm:text-base">
-                      {currentPage.paragraphs.map((para, i) => (
+                      {(currentPage.paragraphs ?? []).map((para, i) => (
                         <p key={i}>{para}</p>
                       ))}
                     </div>

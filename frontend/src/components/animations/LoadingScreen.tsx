@@ -27,7 +27,7 @@ export function LoadingScreen() {
 
     const timer = window.setTimeout(() => {
       dismiss();
-    }, 1250);
+    }, 450);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
@@ -57,7 +57,7 @@ export function LoadingScreen() {
           role="status"
           aria-label="Opening 9X Shelf"
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.32, ease: 'easeOut' } }}
+          exit={{ opacity: 0, transition: { duration: 0.2, ease: 'easeOut' } }}
           className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#FFFDF8] px-6"
         >
           <div className="relative flex flex-col items-center">

@@ -54,6 +54,7 @@ export function Book3D({
   const frontHingeRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
   const [loadedCover, setLoadedCover] = useState<THREE.Texture | null>(null);
+  const [coverFailed, setCoverFailed] = useState(false);
 
   const width = 2.05;
   const height = 2.88;
@@ -64,9 +65,11 @@ export function Book3D({
   useEffect(() => {
     if (!coverImageUrl) {
       setLoadedCover(null);
+      setCoverFailed(false);
       return;
     }
     let cancelled = false;
+    let createdTex: THREE.Texture | null = null;
     const loader = new THREE.TextureLoader();
     loader.setCrossOrigin('anonymous');
     loader.load(
@@ -74,33 +77,42 @@ export function Book3D({
       (tex) => {
         if (!cancelled) {
           tex.colorSpace = THREE.SRGBColorSpace;
-          tex.anisotropy = 8;
+          tex.anisotropy = 4;
+          createdTex = tex;
+          setCoverFailed(false);
           setLoadedCover(tex);
+        } else {
+          tex.dispose();
         }
       },
       undefined,
       () => {
-        if (!cancelled) setLoadedCover(null);
+        if (!cancelled) {
+          setLoadedCover(null);
+          setCoverFailed(true);
+        }
       },
     );
     return () => {
       cancelled = true;
+      if (createdTex) createdTex.dispose();
     };
   }, [coverImageUrl]);
 
-  const proceduralFront = useMemo(
-    () =>
-      createFrontCoverTexture({
-        title,
-        subtitle,
-        author,
-        category,
-        edition,
-        variant,
-        accentColor,
-      }),
-    [title, subtitle, author, category, edition, variant, accentColor],
-  );
+  const proceduralFront = useMemo(() => {
+    // Skip painting a large 768x1088 procedural canvas while a real cover URL is loading
+    if (coverImageUrl && !coverFailed && !loadedCover) return null;
+    if (loadedCover) return null;
+    return createFrontCoverTexture({
+      title,
+      subtitle,
+      author,
+      category,
+      edition,
+      variant,
+      accentColor,
+    });
+  }, [title, subtitle, author, category, edition, variant, accentColor, coverImageUrl, coverFailed, loadedCover]);
 
   const spineTexture = useMemo(() => createSpineTexture(title, variant), [title, variant]);
   const backTexture = useMemo(() => createBackCoverTexture(subtitle), [subtitle]);
@@ -154,12 +166,20 @@ export function Book3D({
       metalness: 0.02,
     });
     const frontMat = new THREE.MeshStandardMaterial({
-      map: activeFrontTexture,
+      map: activeFrontTexture ?? undefined,
+      color: activeFrontTexture ? '#FFFFFF' : '#1F2A44',
       roughness: 0.45,
       metalness: 0.06,
     });
     return [edgeMat, edgeMat, edgeMat, edgeMat, frontMat, innerMat];
   }, [activeFrontTexture, boardEdgeColor]);
+
+  useEffect(() => {
+    return () => {
+      const unique = new Set(frontBoardMaterials);
+      unique.forEach((m) => m.dispose());
+    };
+  }, [frontBoardMaterials]);
 
   const backBoardMaterials = useMemo(() => {
     const edgeMat = new THREE.MeshStandardMaterial({

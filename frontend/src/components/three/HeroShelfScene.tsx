@@ -99,7 +99,7 @@ function HeroBookStack({
       />
 
       {/* Warm Honey-Oak Wooden Bookshelf (replaces flat grey slab) */}
-      <mesh position={[0, -1.66, -0.1]} receiveShadow castShadow>
+      <mesh position={[0, -1.66, -0.1]} receiveShadow>
         <boxGeometry args={[4.4, 0.18, 2.25]} />
         <meshStandardMaterial map={woodTexture} roughness={0.62} metalness={0.04} />
       </mesh>
@@ -183,14 +183,14 @@ export function HeroShelfScene({ featuredBook, onSelectFeaturedBook }: HeroShelf
   return (
     <div
       ref={containerRef}
-      className="relative h-[250px] w-full rounded-3xl border border-[#E6E8EF]/90 bg-white/75 shadow-card backdrop-blur-sm sm:h-[330px] lg:h-[430px] xl:h-[470px]"
+      className="relative h-[250px] w-full rounded-3xl border border-[#E6E8EF]/90 bg-white/90 shadow-card sm:h-[330px] lg:h-[430px] xl:h-[470px]"
       aria-label="Interactive 3D showcase of 9X Shelf flagship digital books"
     >
       {webglReady ? (
         <WebGLErrorBoundary fallback={fallback}>
           <Canvas
             shadows
-            dpr={[1, 1.75]}
+            dpr={[1, 1.5]}
             frameloop={isVisible ? 'always' : 'demand'}
             camera={{ position: [0.15, 0.35, 7.6], fov: 35 }}
             gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
@@ -201,8 +201,8 @@ export function HeroShelfScene({ featuredBook, onSelectFeaturedBook }: HeroShelf
               intensity={1.55}
               color="#FFFDF8"
               castShadow
-              shadow-mapSize-width={1024}
-              shadow-mapSize-height={1024}
+              shadow-mapSize-width={512}
+              shadow-mapSize-height={512}
             />
             <directionalLight position={[-5, 3, 4]} intensity={0.65} color="#DBEAFE" />
 
@@ -216,8 +216,10 @@ export function HeroShelfScene({ featuredBook, onSelectFeaturedBook }: HeroShelf
                 position={[0, -1.96, 0]}
                 opacity={0.2}
                 scale={8.5}
-                blur={2.6}
+                blur={2.4}
                 far={4}
+                frames={1}
+                resolution={256}
                 color="#5B3E1D"
               />
               <OrbitControls

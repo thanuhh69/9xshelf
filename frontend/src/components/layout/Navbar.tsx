@@ -62,10 +62,10 @@ export function Navbar() {
     <>
       <header
         className={cn(
-          'sticky top-0 z-50 w-full transition-all duration-200',
+          'sticky top-0 z-50 w-full transition-shadow duration-200',
           scrolled
-            ? 'border-b border-[#E6E8EF] bg-white/95 shadow-sm backdrop-blur-md'
-            : 'border-b border-[#E6E8EF]/80 bg-[#FFFDF8]/92 backdrop-blur-md',
+            ? 'border-b border-[#E6E8EF] bg-white/98 shadow-sm'
+            : 'border-b border-[#E6E8EF]/80 bg-[#FFFDF8]/98',
         )}
       >
         <div className="page-shell flex h-16 items-center justify-between gap-3 md:h-[72px]">

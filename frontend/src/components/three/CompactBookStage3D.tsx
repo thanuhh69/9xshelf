@@ -101,6 +101,8 @@ export function CompactBookStage3D({
                 scale={6}
                 blur={2.4}
                 far={3.5}
+                frames={1}
+                resolution={256}
                 color="#1F2A44"
               />
               <OrbitControls

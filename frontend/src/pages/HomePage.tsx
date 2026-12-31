@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -18,7 +18,7 @@ import {
   QrCode,
   ShieldCheck,
 } from 'lucide-react';
-import { HeroShelfScene } from '@/components/three/HeroShelfScene';
+import { BookCover2D } from '@/components/books/BookCover2D';
 import { BookCard3D } from '@/components/books/BookCard3D';
 import { MagneticButton } from '@/components/animations/MagneticButton';
 import { Badge } from '@/components/ui/badge';
@@ -33,6 +33,10 @@ import {
   listCategories,
 } from '@/services/catalogService';
 import { HOME_FAQ_ITEMS } from '@/data/faq';
+
+const HeroShelfScene = lazy(() =>
+  import('@/components/three/HeroShelfScene').then((m) => ({ default: m.HeroShelfScene })),
+);
 
 const newsletterSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -213,24 +217,35 @@ export function HomePage() {
               </div>
             </motion.div>
 
-            {/* Interactive 3D Daylight Book Stack on Warm Wooden Shelf */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.55, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-              className="order-1 lg:order-2"
-            >
+            {/* Interactive 3D Daylight Book Stack on Warm Wooden Shelf (lazy-loaded with instant 2D cover) */}
+            <div className="order-1 lg:order-2">
               {featuredBook ? (
-                <HeroShelfScene
-                  featuredBook={featuredBook}
-                  onSelectFeaturedBook={() =>
-                    navigate(`/books/${featuredBook.slug}?preview=1`)
+                <Suspense
+                  fallback={
+                    <div className="flex h-[250px] w-full items-center justify-center rounded-3xl border border-[#E6E8EF]/90 bg-white/90 shadow-card sm:h-[330px] lg:h-[430px] xl:h-[470px]">
+                      <div className="w-40 sm:w-52">
+                        <BookCover2D
+                          title={featuredBook.title}
+                          subtitle={featuredBook.subtitle}
+                          author={featuredBook.authorName}
+                          category={featuredBook.category.name}
+                          coverImageUrl={featuredBook.coverImageUrl}
+                        />
+                      </div>
+                    </div>
                   }
-                />
+                >
+                  <HeroShelfScene
+                    featuredBook={featuredBook}
+                    onSelectFeaturedBook={() =>
+                      navigate(`/books/${featuredBook.slug}?preview=1`)
+                    }
+                  />
+                </Suspense>
               ) : (
-                <Skeleton className="h-[260px] w-full rounded-3xl lg:h-[430px]" />
+                <Skeleton className="h-[250px] w-full rounded-3xl sm:h-[330px] lg:h-[430px]" />
               )}
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
@@ -383,7 +398,7 @@ export function HomePage() {
                           {activeSample.heading}
                         </h4>
                         <div className="mt-3 space-y-3 text-sm leading-7 text-[#5B6578]">
-                          {activeSample.paragraphs.map((p, i) => (
+                          {(activeSample.paragraphs ?? []).map((p, i) => (
                             <p key={i}>{p}</p>
                           ))}
                         </div>

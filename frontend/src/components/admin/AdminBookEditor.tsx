@@ -140,10 +140,12 @@ export function AdminBookEditor({
   // Sample Preview Pages (text excerpts shown in Look Inside / Concept Preview)
   const [samplePages, setSamplePages] = useState<PreviewPageDraft[]>(
     (book?.preview_pages || []).map((p: any, idx: number) => ({
-      page_number: p.page_number ?? idx + 1,
-      chapter_title: p.chapter_title || '',
+      page_number: p.page_number ?? p.pageNumber ?? idx + 1,
+      chapter_title: p.chapter_title ?? p.chapterTitle ?? '',
       heading: p.heading || '',
-      excerpt: p.excerpt || '',
+      excerpt:
+        p.excerpt ||
+        (Array.isArray(p.paragraphs) ? p.paragraphs.join('\n\n') : ''),
     })),
   );
 
@@ -427,12 +429,25 @@ export function AdminBookEditor({
   const handleSaveSamplePages = async () => {
     if (!book) return;
     const valid = samplePages
-      .map((p, idx) => ({
-        page_number: Number(p.page_number) || idx + 1,
-        chapter_title: p.chapter_title.trim(),
-        heading: p.heading.trim(),
-        excerpt: p.excerpt.trim(),
-      }))
+      .map((p, idx) => {
+        const pageNumber = Number(p.page_number) || idx + 1;
+        const chapterTitle = p.chapter_title.trim();
+        const heading = p.heading.trim();
+        const excerpt = p.excerpt.trim();
+        const paragraphs = excerpt
+          .split(/\r?\n\s*\r?\n/)
+          .map((item) => item.trim())
+          .filter(Boolean);
+        return {
+          pageNumber,
+          chapterTitle,
+          page_number: pageNumber,
+          chapter_title: chapterTitle,
+          heading,
+          paragraphs,
+          excerpt,
+        };
+      })
       .filter((p) => p.heading && p.excerpt);
 
     setBusy(true);

@@ -1,12 +1,9 @@
-import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowRight, BookOpen, Layers, Sparkles } from 'lucide-react';
 import { BookCover2D } from '@/components/books/BookCover2D';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn, formatINR } from '@/lib/utils';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import type { Book } from '@/types/book';
 
 interface BookCard3DProps {
@@ -18,11 +15,6 @@ interface BookCard3DProps {
 const TINT_CLASSES = ['bg-[#FFEFE5]', 'bg-[#E8F7F0]', 'bg-[#F1EDFF]'];
 
 export function BookCard3D({ book, variant = 'grid', className }: BookCard3DProps) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = usePrefersReducedMotion();
-  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
-  const [hovered, setHovered] = useState(false);
-
   const effectivePrice = book.discountPriceInr ?? book.priceInr;
   const hasDiscount =
     typeof book.discountPriceInr === 'number' && book.discountPriceInr < book.priceInr;
@@ -30,47 +22,18 @@ export function BookCard3D({ book, variant = 'grid', className }: BookCard3DProp
   const tintIdx = book.title.length % TINT_CLASSES.length;
   const tintBg = TINT_CLASSES[tintIdx];
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (reducedMotion || !cardRef.current) return;
-    if (window.matchMedia('(pointer: coarse)').matches) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
-    setTilt({
-      rotateX: (0.5 - py) * 7,
-      rotateY: (px - 0.5) * 9,
-    });
-  };
-
-  const handleMouseLeave = () => {
-    setHovered(false);
-    setTilt({ rotateX: 0, rotateY: 0 });
-  };
-
   if (variant === 'spotlight') {
     return (
       <div
-        ref={cardRef}
-        onMouseMove={handleMouseMove}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={handleMouseLeave}
         className={cn(
-          'group relative overflow-hidden rounded-3xl border border-[#E6E8EF] bg-white p-5 shadow-card transition-all duration-300 hover:shadow-card-hover sm:p-8 lg:p-10',
+          'group relative overflow-hidden rounded-3xl border border-[#E6E8EF] bg-white p-5 shadow-card transition-all duration-200 hover:shadow-card-hover sm:p-8 lg:p-10',
           className,
         )}
       >
         <div className="relative z-10 grid items-center gap-7 lg:grid-cols-[270px_1fr] xl:grid-cols-[300px_1fr] lg:gap-12">
-          {/* Interactive 3D tilting cover inside soft pastel mat */}
-          <div className={cn('rounded-2xl p-5 sm:p-6 perspective-1200', tintBg)}>
-            <motion.div
-              animate={{
-                rotateX: hovered ? tilt.rotateX : 0,
-                rotateY: hovered ? tilt.rotateY : -5,
-                y: hovered ? -5 : 0,
-              }}
-              transition={{ type: 'spring', stiffness: 220, damping: 22 }}
-              className="mx-auto w-44 preserve-3d sm:w-52 lg:w-full"
-            >
+          {/* Lightweight GPU-accelerated cover elevation inside soft pastel mat */}
+          <div className={cn('rounded-2xl p-5 sm:p-6', tintBg)}>
+            <div className="mx-auto w-44 transition-transform duration-300 ease-out will-change-transform group-hover:-translate-y-1.5 group-hover:scale-[1.02] sm:w-52 lg:w-full">
               <Link
                 to={`/books/${book.slug}`}
                 className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3457C9]"
@@ -83,7 +46,7 @@ export function BookCard3D({ book, variant = 'grid', className }: BookCard3DProp
                   coverImageUrl={book.coverImageUrl}
                 />
               </Link>
-            </motion.div>
+            </div>
           </div>
 
           {/* Editorial copy & metadata */}
@@ -173,20 +136,9 @@ export function BookCard3D({ book, variant = 'grid', className }: BookCard3DProp
   }
 
   return (
-    <motion.article
-      ref={cardRef}
-      layout
-      onMouseMove={handleMouseMove}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={handleMouseLeave}
-      animate={{
-        rotateX: hovered ? tilt.rotateX : 0,
-        rotateY: hovered ? tilt.rotateY : 0,
-        y: hovered ? -5 : 0,
-      }}
-      transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+    <article
       className={cn(
-        'group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#E6E8EF] bg-white p-3.5 shadow-card transition-shadow duration-300 hover:border-[#3457C9]/40 hover:shadow-card-hover sm:p-4',
+        'group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#E6E8EF] bg-white p-3.5 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-[#3457C9]/40 hover:shadow-card-hover sm:p-4',
         className,
       )}
     >
@@ -194,7 +146,7 @@ export function BookCard3D({ book, variant = 'grid', className }: BookCard3DProp
         to={`/books/${book.slug}`}
         className={cn('block rounded-xl p-3 transition-colors', tintBg)}
       >
-        <div className="mx-auto w-full max-w-[165px]">
+        <div className="mx-auto w-full max-w-[165px] transition-transform duration-200 group-hover:scale-[1.03]">
           <BookCover2D
             title={book.title}
             subtitle={book.subtitle}
@@ -237,6 +189,6 @@ export function BookCard3D({ book, variant = 'grid', className }: BookCard3DProp
           </Button>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

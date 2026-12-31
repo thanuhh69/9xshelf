@@ -5,11 +5,14 @@ import { AuthProvider } from '@/context/AuthContext';
 import { ToastProvider } from '@/context/ToastContext';
 import { LoadingScreen } from '@/components/animations/LoadingScreen';
 import { SmoothScrollProvider } from '@/components/animations/SmoothScrollProvider';
+import { AppErrorBoundary } from '@/components/layout/AppErrorBoundary';
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60 * 3,
+      staleTime: 1000 * 60 * 5,
+      gcTime: 1000 * 60 * 15,
+      retry: 1,
       refetchOnWindowFocus: false,
     },
   },
@@ -17,18 +20,20 @@ const queryClient = new QueryClient({
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthProvider>
-          <ToastProvider>
-            <SmoothScrollProvider>
-              <LoadingScreen />
-              <AppRouter />
-            </SmoothScrollProvider>
-          </ToastProvider>
-        </AuthProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+    <AppErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AuthProvider>
+            <ToastProvider>
+              <SmoothScrollProvider>
+                <LoadingScreen />
+                <AppRouter />
+              </SmoothScrollProvider>
+            </ToastProvider>
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </AppErrorBoundary>
   );
 }
 
