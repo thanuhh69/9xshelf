@@ -534,7 +534,7 @@ export function BookDetailPage() {
       </div>
 
       {/* STICKY BUY NOW BAR (White, high-contrast, touch-friendly) */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E6E8EF] bg-white/98 shadow-sheet">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E6E8EF] bg-white shadow-sheet">
         <div className="page-shell flex items-center justify-between gap-3 py-3">
           <div className="min-w-0">
             <p className="truncate font-serif text-sm font-bold text-[#1F2A44] sm:text-base">
