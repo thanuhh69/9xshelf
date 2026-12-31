@@ -31,15 +31,12 @@ def _supabase_headers(content_type: Optional[str] = None) -> dict[str, str]:
     """
     Build headers compatible with BOTH legacy Supabase service_role JWTs (eyJ...)
     and new Supabase secret API keys (sb_secret_...).
-    Supabase Storage parses `Authorization: Bearer <token>` strictly as a Compact JWS (JWT),
-    so non-JWT `sb_secret_...` keys must be sent ONLY via the `apikey` header.
     """
-    key = settings.SUPABASE_SERVICE_ROLE_KEY.strip()
+    key = settings.SUPABASE_SERVICE_ROLE_KEY.strip().strip('"').strip("'")
     headers = {
         "apikey": key,
+        "Authorization": f"Bearer {key}",
     }
-    if key.count(".") == 2:
-        headers["Authorization"] = f"Bearer {key}"
     if content_type:
         headers["Content-Type"] = content_type
     return headers
