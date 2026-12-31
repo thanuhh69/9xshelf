@@ -19,14 +19,14 @@ from sqlalchemy.orm import Session
 
 
 DEFAULT_UPI_SETTINGS = {
-    "upi_id": "quantum9x@upi",
-    "receiver_name": "Quantum9X (9X Shelf)",
-    "mobile_upi_number": "",
+    "upi_id": "8019234832@ptaxis",
+    "receiver_name": "Chalamala Thanush Mohan",
+    "mobile_upi_number": "8019234832",
     "qr_image_url": "",
     "instructions": (
-        "1. Scan the QR code or copy the UPI ID in any Indian UPI app (GPay, PhonePe, Paytm, BHIM).\n"
-        "2. Pay the exact INR order total shown on screen.\n"
-        "3. Copy the 12-digit UTR / UPI Reference Number and submit it below for verification."
+        "1. Scan the exact-amount QR code or tap 'Pay via UPI App' (Paytm, PhonePe, GPay, BHIM).\n"
+        "2. Confirm the exact INR amount shown on screen to Chalamala Thanush Mohan (8019234832@ptaxis).\n"
+        "3. Copy the 12-digit UTR / UPI Reference Number from your receipt and submit it below for verification."
     ),
     "active_methods": ["qr", "upi_id", "upi_intent"],
 }

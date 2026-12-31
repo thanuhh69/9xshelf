@@ -109,9 +109,9 @@ export function AdminBookEditor({
     edition_label: book?.edition_label || '',
     short_summary: book?.short_summary || '',
     description: book?.description || '',
-    rights_confirmed: Boolean(book?.rights_confirmed),
-    is_published: Boolean(book?.is_published),
-    is_featured: Boolean(book?.is_featured),
+    rights_confirmed: book ? Boolean(book.rights_confirmed) : true,
+    is_published: book ? Boolean(book.is_published) : true,
+    is_featured: book ? Boolean(book.is_featured) : true,
     is_archived: Boolean(book?.is_archived),
   });
 
@@ -258,32 +258,56 @@ export function AdminBookEditor({
         toast({ title: 'Book details saved', variant: 'success' });
       } else {
         let created = await marketplaceApi.adminCreateBook(payload);
-        // Upload any files picked during initial book creation
+        // Upload any files picked during initial book creation (report exact file errors if any)
+        const uploadErrors: string[] = [];
         if (pendingCover) {
-          created = await marketplaceApi.adminUploadBookFile(created.id, 'upload-cover', pendingCover);
+          try {
+            created = await marketplaceApi.adminUploadBookFile(created.id, 'upload-cover', pendingCover);
+          } catch (uErr: any) {
+            uploadErrors.push(`Cover: ${uErr?.message || 'failed'}`);
+          }
         }
         if (pendingPreviewPdf) {
-          created = await marketplaceApi.adminUploadBookFile(
-            created.id,
-            'upload-preview-pdf',
-            pendingPreviewPdf,
-          );
+          try {
+            created = await marketplaceApi.adminUploadBookFile(
+              created.id,
+              'upload-preview-pdf',
+              pendingPreviewPdf,
+            );
+          } catch (uErr: any) {
+            uploadErrors.push(`Preview PDF: ${uErr?.message || 'failed'}`);
+          }
         }
         if (pendingOriginalPdf) {
-          created = await marketplaceApi.adminUploadBookFile(
-            created.id,
-            'upload-pdf',
-            pendingOriginalPdf,
-          );
+          try {
+            created = await marketplaceApi.adminUploadBookFile(
+              created.id,
+              'upload-pdf',
+              pendingOriginalPdf,
+            );
+          } catch (uErr: any) {
+            uploadErrors.push(`Full Book PDF: ${uErr?.message || 'failed'}`);
+          }
         }
         onBookUpdated(created);
         onSaved();
-        toast({
-          title: 'Book created!',
-          description: 'You can now add the Book Index (Chapters), Concepts, and Cover/PDFs below.',
-          variant: 'success',
-        });
-        setSubTab('index');
+        if (uploadErrors.length > 0) {
+          toast({
+            title: 'Book created, but a file upload failed',
+            description: uploadErrors.join(' · '),
+            variant: 'error',
+          });
+          setSubTab('files');
+        } else {
+          toast({
+            title: created.is_purchasable
+              ? 'Book created & LIVE on 9X Shelf!'
+              : 'Book created — upload Full PDF to enable Buy Now',
+            description: 'Add chapters in Book Index or concepts below anytime.',
+            variant: 'success',
+          });
+          setSubTab(created.has_original_pdf ? 'index' : 'files');
+        }
       }
     } catch (err: any) {
       toast({ title: 'Could not save book', description: err?.message, variant: 'error' });

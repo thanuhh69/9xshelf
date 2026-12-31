@@ -50,18 +50,41 @@ type AdminTab =
   | 'upi'
   | 'audit';
 
-const ADMIN_TABS: { id: AdminTab; label: string; icon: any }[] = [
-  { id: 'overview', label: 'Analytics', icon: BarChart3 },
-  { id: 'payments', label: 'UPI Payments', icon: CreditCard },
-  { id: 'books', label: 'Books', icon: BookOpen },
-  { id: 'orders', label: 'Orders', icon: Package },
-  { id: 'taxonomy', label: 'Categories & Authors', icon: FolderTree },
-  { id: 'customers', label: 'Customers & Admins', icon: Users },
-  { id: 'reviews', label: 'Reviews', icon: MessageSquare },
-  { id: 'coupons', label: 'Coupons', icon: Tag },
-  { id: 'upi', label: 'UPI & Site Settings', icon: Settings },
-  { id: 'audit', label: 'Audit Logs', icon: FileText },
+const ADMIN_NAV_GROUPS: {
+  group: string;
+  items: { id: AdminTab; label: string; icon: any }[];
+}[] = [
+  {
+    group: 'Overview',
+    items: [{ id: 'overview', label: 'Dashboard', icon: BarChart3 }],
+  },
+  {
+    group: 'Catalog & Content',
+    items: [
+      { id: 'books', label: 'Books & Uploads', icon: BookOpen },
+      { id: 'taxonomy', label: 'Categories & Authors', icon: FolderTree },
+    ],
+  },
+  {
+    group: 'Sales & Direct UPI',
+    items: [
+      { id: 'payments', label: 'UPI Payments', icon: CreditCard },
+      { id: 'orders', label: 'Orders', icon: Package },
+      { id: 'upi', label: 'UPI & Scanner Setup', icon: Settings },
+    ],
+  },
+  {
+    group: 'Users & Operations',
+    items: [
+      { id: 'customers', label: 'Customers & Admins', icon: Users },
+      { id: 'reviews', label: 'Reviews', icon: MessageSquare },
+      { id: 'coupons', label: 'Coupons', icon: Tag },
+      { id: 'audit', label: 'Audit Logs', icon: FileText },
+    ],
+  },
 ];
+
+const ADMIN_TABS = ADMIN_NAV_GROUPS.flatMap((g) => g.items);
 
 const CARD_TINTS = ['bg-[#FFEFE5]', 'bg-[#EEF4FF]', 'bg-[#E8F7F0]', 'bg-[#F1EDFF]'];
 
@@ -477,8 +500,8 @@ function AdminOperationsConsole() {
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="mt-6 flex gap-2 overflow-x-auto pb-2">
+      {/* Mobile/Tablet Horizontal Navigation Pills */}
+      <div className="mt-5 flex gap-2 overflow-x-auto pb-2 lg:hidden">
         {ADMIN_TABS.map((t) => {
           const Icon = t.icon;
           const pendingBadge =
@@ -489,7 +512,7 @@ function AdminOperationsConsole() {
               type="button"
               onClick={() => setTab(t.id)}
               className={cn(
-                'inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm',
+                'inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors',
                 tab === t.id
                   ? 'bg-[#F2B84B] text-[#1F2A44] shadow-sm'
                   : 'border border-[#E6E8EF] bg-white text-[#5B6578] hover:border-[#3457C9]/45 hover:text-[#1F2A44]',
@@ -498,7 +521,7 @@ function AdminOperationsConsole() {
               <Icon className="h-4 w-4" />
               {t.label}
               {pendingBadge !== null && (
-                <span className="rounded-full bg-[#1F2A44] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                <span className="rounded-full bg-[#DC2626] px-1.5 py-0.5 text-[10px] font-bold text-white">
                   {pendingBadge}
                 </span>
               )}
@@ -507,7 +530,68 @@ function AdminOperationsConsole() {
         })}
       </div>
 
-      <div className="mt-6">
+      {/* Professional Two-Column Desktop Workspace (Sticky Left Sidebar + Main Panel) */}
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[248px_1fr]">
+        <aside className="hidden lg:block">
+          <nav
+            aria-label="Admin navigation"
+            className="surface-card sticky top-24 space-y-5 rounded-3xl p-4"
+          >
+            {ADMIN_NAV_GROUPS.map((section) => (
+              <div key={section.group}>
+                <p className="px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5B6578]">
+                  {section.group}
+                </p>
+                <div className="mt-1.5 space-y-1">
+                  {section.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = tab === item.id;
+                    const badgeCount =
+                      item.id === 'payments' && a && a.pending_payments > 0
+                        ? a.pending_payments
+                        : item.id === 'books' && a
+                          ? a.total_books
+                          : null;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setTab(item.id)}
+                        className={cn(
+                          'flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors',
+                          active
+                            ? 'bg-[#FEF5E3] text-[#1F2A44] ring-1 ring-[#F2B84B]'
+                            : 'text-[#5B6578] hover:bg-[#EEF4FF]/70 hover:text-[#1F2A44]',
+                        )}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon
+                            className={cn('h-4 w-4', active ? 'text-[#1F2A44]' : 'text-[#3457C9]')}
+                          />
+                          {item.label}
+                        </span>
+                        {badgeCount !== null && (
+                          <span
+                            className={cn(
+                              'rounded-full px-2 py-0.5 text-[10px] font-bold',
+                              item.id === 'payments'
+                                ? 'bg-[#DC2626] text-white'
+                                : 'bg-[#EEF4FF] text-[#3457C9]',
+                            )}
+                          >
+                            {badgeCount}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+        </aside>
+
+        <div className="min-w-0">
         {/* 1. ANALYTICS OVERVIEW */}
         {tab === 'overview' && (
           <div className="space-y-6">
@@ -991,6 +1075,50 @@ function AdminOperationsConsole() {
                               )}
                             </div>
                           </div>
+
+                          {/* Clear Publishing & Buy Now Readiness Banner */}
+                          {!b.is_purchasable && !b.is_archived && (
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F2B84B] bg-[#FEF5E3] px-3.5 py-2.5 text-xs text-[#1F2A44]">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <AlertTriangle className="h-4 w-4 shrink-0 text-[#B45309]" />
+                                <span className="font-semibold">Buy Now disabled until complete:</span>
+                                {!b.has_original_pdf && <span>Upload Original PDF ·</span>}
+                                {!b.rights_confirmed && <span>Confirm Content Rights ·</span>}
+                                {!b.is_published && <span>Click Publish</span>}
+                              </div>
+                              {!b.rights_confirmed && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={async () => {
+                                    try {
+                                      await marketplaceApi.adminUpdateBook(b.id, {
+                                        rights_confirmed: true,
+                                        is_published: true,
+                                      });
+                                      toast({
+                                        title: 'Rights confirmed & book published',
+                                        description: b.has_original_pdf
+                                          ? 'Customers can now buy this book via UPI!'
+                                          : 'Now upload the Full Original PDF below to enable Buy Now.',
+                                        variant: 'success',
+                                      });
+                                      refreshAll();
+                                    } catch (err: any) {
+                                      toast({
+                                        title: 'Could not update book',
+                                        description: err?.message,
+                                        variant: 'error',
+                                      });
+                                    }
+                                  }}
+                                >
+                                  Confirm Rights &amp; Publish
+                                </Button>
+                              )}
+                            </div>
+                          )}
 
                           <div className="mt-4 flex flex-wrap gap-2.5 border-t border-[#E6E8EF] pt-3 text-xs">
                             {[
@@ -1849,6 +1977,7 @@ function AdminOperationsConsole() {
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* Confirmation Modal: Approve UPI Payment */}

@@ -1,4 +1,4 @@
-"""Storage service: Supabase Storage (private/public buckets) + secure signed local fallback for dev/test."""
+"""Storage service: Supabase Storage REST API (private/public buckets) + secure signed local fallback for dev/test."""
 
 import hashlib
 import hmac
@@ -6,8 +6,9 @@ import time
 import uuid
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
+import httpx
 from fastapi import HTTPException, UploadFile, status
 
 from app.core.config import settings
@@ -22,10 +23,37 @@ def _has_supabase() -> bool:
     return bool(settings.SUPABASE_URL and settings.SUPABASE_SERVICE_ROLE_KEY)
 
 
-def _get_supabase_client():
-    from supabase import create_client
+def _supabase_base_url() -> str:
+    return settings.SUPABASE_URL.strip().rstrip("/")
 
-    return create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY)
+
+def _supabase_headers(content_type: Optional[str] = None) -> dict[str, str]:
+    """
+    Build headers compatible with BOTH legacy Supabase service_role JWTs (eyJ...)
+    and new Supabase secret API keys (sb_secret_...).
+    """
+    key = settings.SUPABASE_SERVICE_ROLE_KEY.strip()
+    headers = {
+        "apikey": key,
+        "Authorization": f"Bearer {key}",
+    }
+    if content_type:
+        headers["Content-Type"] = content_type
+    return headers
+
+
+def _ensure_supabase_bucket(bucket: str, is_public: bool) -> None:
+    """Create the bucket if it doesn't exist yet (idempotent)."""
+    url = f"{_supabase_base_url()}/storage/v1/bucket"
+    try:
+        httpx.post(
+            url,
+            headers=_supabase_headers("application/json"),
+            json={"id": bucket, "name": bucket, "public": is_public},
+            timeout=15.0,
+        )
+    except Exception:
+        pass
 
 
 def _sanitize_ext(filename: Optional[str], fallback: str) -> str:
@@ -44,6 +72,20 @@ async def validate_and_read_upload(
     max_bytes: int,
 ) -> tuple[bytes, str]:
     content_type = (file.content_type or "").lower().strip()
+    # Handle browsers that send image/jpg or application/octet-stream with a valid extension
+    if content_type == "image/jpg":
+        content_type = "image/jpeg"
+    elif content_type in {"", "application/octet-stream"} and file.filename:
+        ext = _sanitize_ext(file.filename, "")
+        ext_map = {
+            "pdf": "application/pdf",
+            "png": "image/png",
+            "jpg": "image/jpeg",
+            "jpeg": "image/jpeg",
+            "webp": "image/webp",
+        }
+        content_type = ext_map.get(ext, content_type)
+
     if content_type not in allowed_types:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -77,7 +119,7 @@ def upload_bytes(
     is_private: bool,
 ) -> tuple[str, Optional[str]]:
     """
-    Upload bytes to Supabase Storage (or local_storage in dev/test when Supabase isn't configured).
+    Upload bytes directly to Supabase Storage REST API (or local_storage in dev/test when Supabase isn't configured).
     Returns (storage_path, public_url_or_None). Private objects NEVER return a permanent public URL.
     """
     default_ext = "pdf" if content_type == "application/pdf" else "png"
@@ -85,29 +127,41 @@ def upload_bytes(
     object_path = f"{folder.strip('/')}/{uuid.uuid4().hex}.{ext}"
 
     if _has_supabase():
+        bucket = settings.SUPABASE_PRIVATE_BUCKET if is_private else settings.SUPABASE_PUBLIC_BUCKET
+        base = _supabase_base_url()
+        encoded_path = quote(object_path, safe="/")
+        upload_url = f"{base}/storage/v1/object/{bucket}/{encoded_path}"
+        headers = {
+            **_supabase_headers(content_type),
+            "x-upsert": "true",
+        }
         try:
-            client = _get_supabase_client()
-            bucket = settings.SUPABASE_PRIVATE_BUCKET if is_private else settings.SUPABASE_PUBLIC_BUCKET
-            client.storage.from_(bucket).upload(
-                path=object_path,
-                file=data,
-                file_options={"content-type": content_type, "upsert": "false"},
-            )
-            if is_private:
-                return object_path, None
-            public_url = client.storage.from_(bucket).get_public_url(object_path)
-            if isinstance(public_url, str):
-                public_url = public_url.rstrip("?")
-            return object_path, public_url
+            resp = httpx.post(upload_url, headers=headers, content=data, timeout=60.0)
+            if resp.status_code in {400, 404} and "not found" in resp.text.lower():
+                _ensure_supabase_bucket(bucket, is_public=not is_private)
+                resp = httpx.post(upload_url, headers=headers, content=data, timeout=60.0)
+            if resp.status_code >= 400:
+                print(
+                    f"[storage] Supabase upload error {resp.status_code} (bucket={bucket}): {resp.text[:300]}",
+                    flush=True,
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail=f"Supabase Storage upload failed ({resp.status_code}): {resp.text[:180]}",
+                )
+        except HTTPException:
+            raise
         except Exception as exc:
-            print(f"[storage] Supabase upload failed (bucket={settings.SUPABASE_PRIVATE_BUCKET if is_private else settings.SUPABASE_PUBLIC_BUCKET}): {type(exc).__name__}: {exc}", flush=True)
+            print(f"[storage] Supabase upload exception (bucket={bucket}): {type(exc).__name__}: {exc}", flush=True)
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=(
-                    f"Storage upload failed ({type(exc).__name__}). "
-                    f"Verify Supabase buckets ('{settings.SUPABASE_PUBLIC_BUCKET}', '{settings.SUPABASE_PRIVATE_BUCKET}') and SUPABASE_SERVICE_ROLE_KEY."
-                ),
+                detail=f"Could not connect to Supabase Storage ({type(exc).__name__}). Please try again.",
             ) from exc
+
+        if is_private:
+            return object_path, None
+        public_url = f"{base}/storage/v1/object/public/{bucket}/{encoded_path}"
+        return object_path, public_url
 
     # Local dev/test filesystem storage (never used when Supabase is configured)
     bucket_dir = "private" if is_private else "public"
@@ -148,15 +202,46 @@ def create_short_lived_signed_url(
     ttl = expires_in or settings.SIGNED_URL_TTL_SECONDS
 
     if _has_supabase():
-        client = _get_supabase_client()
-        options = {"download": download_filename} if download_filename else {}
-        res = client.storage.from_(settings.SUPABASE_PRIVATE_BUCKET).create_signed_url(
-            object_path, ttl, options=options
-        )
-        signed = res.get("signedURL") or res.get("signedUrl")
-        if not signed:
-            raise RuntimeError("Supabase Storage failed to generate signed URL")
-        return signed, ttl
+        base = _supabase_base_url()
+        bucket = settings.SUPABASE_PRIVATE_BUCKET
+        encoded_path = quote(object_path, safe="/")
+        sign_url = f"{base}/storage/v1/object/sign/{bucket}/{encoded_path}"
+        try:
+            resp = httpx.post(
+                sign_url,
+                headers=_supabase_headers("application/json"),
+                json={"expiresIn": ttl},
+                timeout=20.0,
+            )
+            if resp.status_code >= 400:
+                print(
+                    f"[storage] Supabase sign error {resp.status_code}: {resp.text[:300]}",
+                    flush=True,
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail=f"Could not generate private access URL ({resp.status_code}).",
+                )
+            body = resp.json()
+            signed_rel = body.get("signedURL") or body.get("signedUrl") or ""
+            if not signed_rel:
+                raise RuntimeError("Supabase Storage response missing signedURL")
+            if signed_rel.startswith("http://") or signed_rel.startswith("https://"):
+                signed = signed_rel
+            else:
+                signed = f"{base}/storage/v1{signed_rel if signed_rel.startswith('/') else '/' + signed_rel}"
+            if download_filename:
+                sep = "&" if "?" in signed else "?"
+                signed = f"{signed}{sep}download={quote(download_filename)}"
+            return signed, ttl
+        except HTTPException:
+            raise
+        except Exception as exc:
+            print(f"[storage] Supabase sign exception: {type(exc).__name__}: {exc}", flush=True)
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Could not generate secure file link from Supabase Storage.",
+            ) from exc
 
     expires_at = int(time.time()) + ttl
     sig = sign_local_token(object_path, expires_at, purpose)

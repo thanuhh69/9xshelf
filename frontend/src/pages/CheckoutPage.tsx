@@ -38,6 +38,7 @@ export function CheckoutPage() {
   const { toast } = useToast();
 
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [qrView, setQrView] = useState<'exact' | 'scanner'>('exact');
   const [copied, setCopied] = useState(false);
   const [copiedMobile, setCopiedMobile] = useState(false);
   const [utr, setUtr] = useState('');
@@ -61,14 +62,21 @@ export function CheckoutPage() {
   const order = orderQuery.data;
   const upi = upiQuery.data;
 
-  const upiDeepLink =
+  const exactAmountNum = order ? Number(order.total_amount) : 0;
+  const exactAmountStr = order ? exactAmountNum.toFixed(2) : '';
+  const upiQueryParams =
     order && upi
-      ? `upi://pay?pa=${encodeURIComponent(upi.upi_id)}&pn=${encodeURIComponent(
+      ? `pa=${encodeURIComponent(upi.upi_id)}&pn=${encodeURIComponent(
           upi.receiver_name,
-        )}&am=${encodeURIComponent(Number(order.total_amount).toFixed(2))}&cu=INR&tn=${encodeURIComponent(
+        )}&am=${encodeURIComponent(exactAmountStr)}&cu=INR&tn=${encodeURIComponent(
           `9X Shelf ${order.order_number}`,
         )}`
       : '';
+
+  const upiDeepLink = upiQueryParams ? `upi://pay?${upiQueryParams}` : '';
+  const paytmDeepLink = upiQueryParams ? `paytmmp://pay?${upiQueryParams}` : '';
+  const phonePeDeepLink = upiQueryParams ? `phonepe://pay?${upiQueryParams}` : '';
+  const gpayDeepLink = upiQueryParams ? `tez://upi/pay?${upiQueryParams}` : '';
 
   useEffect(() => {
     document.title = order
@@ -391,31 +399,71 @@ export function CheckoutPage() {
               </h2>
 
               <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-                {/* STRICTLY FLAT, STILL, HIGH-CONTRAST QR CODE */}
-                <div className="shrink-0 rounded-2xl border-2 border-[#1F2A44] bg-white p-3">
-                  {upi.qr_image_url ? (
-                    <img
-                      src={resolveMediaUrl(upi.qr_image_url) || upi.qr_image_url}
-                      alt={`UPI QR code for ${upi.receiver_name}`}
-                      className="h-48 w-48 object-contain"
-                    />
-                  ) : qrDataUrl ? (
-                    <img
-                      src={qrDataUrl}
-                      alt={`UPI QR code for ${upi.upi_id}`}
-                      className="h-48 w-48"
-                    />
-                  ) : (
-                    <div className="flex h-48 w-48 items-center justify-center text-xs text-[#1F2A44]">
-                      Generating QR...
+                {/* STRICTLY FLAT, STILL, HIGH-CONTRAST QR CODE (EXACT AMOUNT + OFFICIAL SCANNER TOGGLE) */}
+                <div className="w-full max-w-[248px] shrink-0">
+                  {upi.qr_image_url && (
+                    <div className="mb-2.5 grid grid-cols-2 gap-1 rounded-xl border border-[#E6E8EF] bg-[#FFFDF8] p-1 text-[11px] font-bold">
+                      <button
+                        type="button"
+                        onClick={() => setQrView('exact')}
+                        className={`rounded-lg px-2 py-1.5 transition-colors ${
+                          qrView === 'exact'
+                            ? 'bg-[#1F2A44] text-white'
+                            : 'text-[#5B6578] hover:text-[#1F2A44]'
+                        }`}
+                      >
+                        Exact {formatINR(exactAmountNum)} QR
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setQrView('scanner')}
+                        className={`rounded-lg px-2 py-1.5 transition-colors ${
+                          qrView === 'scanner'
+                            ? 'bg-[#1F2A44] text-white'
+                            : 'text-[#5B6578] hover:text-[#1F2A44]'
+                        }`}
+                      >
+                        Paytm Scanner
+                      </button>
                     </div>
                   )}
-                  <p className="mt-1.5 text-center text-[11px] font-bold text-[#1F2A44]">
-                    Scan in any UPI App
-                  </p>
+
+                  <div className="rounded-2xl border-2 border-[#1F2A44] bg-white p-3">
+                    {qrView === 'scanner' && upi.qr_image_url ? (
+                      <img
+                        src={resolveMediaUrl(upi.qr_image_url) || upi.qr_image_url}
+                        alt={`Official UPI scanner for ${upi.receiver_name}`}
+                        className="mx-auto h-56 w-52 object-contain"
+                      />
+                    ) : qrDataUrl ? (
+                      <img
+                        src={qrDataUrl}
+                        alt={`Exact ${formatINR(exactAmountNum)} UPI QR code for ${upi.upi_id}`}
+                        className="mx-auto h-52 w-52"
+                      />
+                    ) : (
+                      <div className="flex h-52 w-52 items-center justify-center text-xs text-[#1F2A44]">
+                        Generating QR...
+                      </div>
+                    )}
+                    <p className="mt-2 text-center text-[11px] font-bold text-[#1F2A44]">
+                      {qrView === 'scanner'
+                        ? `Scan & pay exactly ${formatINR(exactAmountNum)}`
+                        : `Auto-fills ${formatINR(exactAmountNum)} in any UPI App`}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="w-full flex-1 space-y-3 text-sm">
+                  <div className="rounded-2xl border border-[#F2B84B] bg-[#FEF5E3] px-4 py-3">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#5B6578]">
+                      Exact Amount to Pay
+                    </span>
+                    <p className="font-serif text-3xl font-bold text-[#1F2A44]">
+                      {formatINR(exactAmountNum)}
+                    </p>
+                  </div>
+
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#5B6578]">
                       Receiver Name
@@ -470,17 +518,39 @@ export function CheckoutPage() {
                   )}
 
                   {upi.active_methods.includes('upi_intent') && (
-                    <div className="pt-1">
-                      <Button asChild size="default" variant="secondary" className="w-full">
+                    <div className="space-y-2 pt-1">
+                      <Button asChild size="lg" className="w-full">
                         <a href={upiDeepLink}>
-                          <Smartphone className="h-4 w-4 text-[#3457C9]" />
-                          Open UPI App
+                          <Smartphone className="h-4 w-4" />
+                          Pay {formatINR(exactAmountNum)} via UPI App
                           <ExternalLink className="h-3.5 w-3.5" />
                         </a>
                       </Button>
-                      <p className="mt-1.5 text-[11px] text-[#5B6578]">
-                        Note: Some UPI apps limit prefilled intent links for personal IDs. Use QR
-                        scan or Copy UPI ID if your app prompts an amount limit.
+                      <div className="grid grid-cols-3 gap-2">
+                        <a
+                          href={paytmDeepLink}
+                          className="flex items-center justify-center rounded-xl border border-[#E6E8EF] bg-white px-2.5 py-2 text-xs font-bold text-[#1F2A44] transition hover:border-[#3457C9] hover:bg-[#EEF4FF]"
+                        >
+                          Paytm
+                        </a>
+                        <a
+                          href={phonePeDeepLink}
+                          className="flex items-center justify-center rounded-xl border border-[#E6E8EF] bg-white px-2.5 py-2 text-xs font-bold text-[#1F2A44] transition hover:border-[#3457C9] hover:bg-[#EEF4FF]"
+                        >
+                          PhonePe
+                        </a>
+                        <a
+                          href={gpayDeepLink}
+                          className="flex items-center justify-center rounded-xl border border-[#E6E8EF] bg-white px-2.5 py-2 text-xs font-bold text-[#1F2A44] transition hover:border-[#3457C9] hover:bg-[#EEF4FF]"
+                        >
+                          GPay
+                        </a>
+                      </div>
+                      <p className="text-[11px] text-[#5B6578]">
+                        Redirects directly to UPI with exact{' '}
+                        <strong className="text-[#1F2A44]">{formatINR(exactAmountNum)}</strong>{' '}
+                        prefilled. If your app restricts personal UPI links, switch to{' '}
+                        <strong>Paytm Scanner</strong> or copy the UPI ID above.
                       </p>
                     </div>
                   )}
