@@ -166,6 +166,19 @@ export function Navbar() {
                 </Link>
               </Button>
             )}
+
+            {/* Tablet Menu Trigger (768px - 1023px where primary nav links collapse) */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
+              className="lg:hidden"
+            >
+              {mobileOpen ? <X className="h-5 w-5 text-[#1F2A44]" /> : <Menu className="h-5 w-5 text-[#1F2A44]" />}
+            </Button>
           </div>
 
           {/* Mobile Compact Header Controls */}
@@ -200,7 +213,7 @@ export function Navbar() {
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.2 }}
-              className="max-h-[calc(100dvh-60px)] overflow-y-auto border-t border-[#E6E8EF] bg-white shadow-card md:hidden"
+              className="max-h-[calc(100dvh-60px)] overflow-y-auto border-t border-[#E6E8EF] bg-white shadow-card lg:hidden"
             >
               <div className="page-shell flex flex-col gap-1.5 py-4 pb-6">
                 <button
