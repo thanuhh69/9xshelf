@@ -15,7 +15,7 @@ export function BrandLogo({
   showSubtext = true,
 }: BrandLogoProps) {
   return (
-    <div className={cn('inline-flex items-center gap-2.5 select-none group', className)}>
+    <div className={cn('inline-flex min-w-0 items-center gap-2 sm:gap-2.5 select-none group', className)}>
       <img
         src="/logo-mark.png"
         alt="9X Shelf"
@@ -25,18 +25,18 @@ export function BrandLogo({
         decoding="async"
         className={cn(
           'shrink-0 rounded-xl object-contain shadow-sm transition-transform duration-200 group-hover:scale-[1.04]',
-          variant === 'mark' ? 'h-11 w-11' : 'h-10 w-10',
+          variant === 'mark' ? 'h-10 w-10 sm:h-11 sm:w-11' : 'h-9 w-9 sm:h-10 sm:w-10',
         )}
       />
 
       {variant !== 'mark' && (
-        <div className="flex flex-col leading-none">
-          <span className="font-sans text-lg font-extrabold tracking-tight sm:text-xl">
+        <div className="flex min-w-0 flex-col leading-none">
+          <span className="truncate font-sans text-base font-extrabold tracking-tight min-[360px]:text-lg sm:text-xl">
             <span className="text-[#1F2A44]">9X </span>
             <span className="text-[#2F54C7]">Shelf</span>
           </span>
           {variant === 'full' && showSubtext && (
-            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#5B6578]">
+            <span className="mt-0.5 truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-[#5B6578] min-[360px]:text-[10px] sm:mt-1 sm:tracking-[0.2em]">
               by Quantum9X
             </span>
           )}

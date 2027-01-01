@@ -103,7 +103,7 @@ function AdminSearchBar({
   total: number;
 }) {
   return (
-    <div className="relative flex-1 min-w-[220px]">
+    <div className="relative min-w-0 flex-1">
       <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3457C9]" />
       <Input
         value={value}
@@ -501,7 +501,7 @@ function AdminOperationsConsole() {
       </div>
 
       {/* Mobile/Tablet Horizontal Navigation Pills */}
-      <div className="mt-5 flex gap-2 overflow-x-auto pb-2 lg:hidden">
+      <div className="no-scrollbar -mx-3.5 mt-5 flex gap-2 overflow-x-auto px-3.5 pb-2 sm:mx-0 sm:px-0 lg:hidden">
         {ADMIN_TABS.map((t) => {
           const Icon = t.icon;
           const pendingBadge =
@@ -1983,11 +1983,11 @@ function AdminOperationsConsole() {
       {/* Confirmation Modal: Approve UPI Payment */}
       {confirmApprove && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2A44]/35 p-4 backdrop-blur-xs">
-          <div className="surface-card w-full max-w-md rounded-3xl p-6 shadow-card-hover">
+          <div className="surface-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl p-5 shadow-card-hover sm:rounded-3xl sm:p-6">
             <h3 className="font-serif text-xl font-bold text-[#1F2A44]">
               Confirm Manual UPI Approval
             </h3>
-            <p className="mt-2 text-sm text-[#5B6578]">
+            <p className="mt-2 break-words text-sm text-[#5B6578]">
               Confirm you have verified credit of{' '}
               <strong className="text-[#1F2A44]">
                 {formatINR(Number(confirmApprove.amount_submitted))}
@@ -2001,11 +2001,11 @@ function AdminOperationsConsole() {
               value={approveNote}
               onChange={(e) => setApproveNote(e.target.value)}
             />
-            <div className="mt-5 flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setConfirmApprove(null)}>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="ghost" onClick={() => setConfirmApprove(null)} className="w-full sm:w-auto">
                 Cancel
               </Button>
-              <Button type="button" disabled={actionBusy} onClick={handleApprovePayment}>
+              <Button type="button" disabled={actionBusy} onClick={handleApprovePayment} className="w-full sm:w-auto">
                 {actionBusy ? 'Approving...' : 'Confirm & Unlock Book'}
               </Button>
             </div>
@@ -2016,9 +2016,9 @@ function AdminOperationsConsole() {
       {/* Confirmation Modal: Reject UPI Payment */}
       {confirmReject && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2A44]/35 p-4 backdrop-blur-xs">
-          <div className="surface-card w-full max-w-md rounded-3xl border-[#FCA5A5] p-6 shadow-card-hover">
+          <div className="surface-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border-[#FCA5A5] p-5 shadow-card-hover sm:rounded-3xl sm:p-6">
             <div className="flex items-center gap-2 text-[#DC2626]">
-              <AlertTriangle className="h-5 w-5" />
+              <AlertTriangle className="h-5 w-5 shrink-0" />
               <h3 className="font-serif text-xl font-bold text-[#1F2A44]">Reject UPI Submission</h3>
             </div>
             <p className="mt-2 text-xs text-[#5B6578]">
@@ -2026,13 +2026,13 @@ function AdminOperationsConsole() {
             </p>
             <textarea
               rows={3}
-              className="mt-4 w-full rounded-xl border border-[#E6E8EF] bg-[#FFFDF8] p-3 text-sm text-[#1F2A44]"
+              className="mt-4 w-full rounded-xl border border-[#E6E8EF] bg-[#FFFDF8] p-3 text-base sm:text-sm text-[#1F2A44]"
               placeholder="Reason for rejection (e.g., UTR not found or amount mismatch) *"
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
             />
-            <div className="mt-5 flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setConfirmReject(null)}>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="ghost" onClick={() => setConfirmReject(null)} className="w-full sm:w-auto">
                 Cancel
               </Button>
               <Button
@@ -2040,6 +2040,7 @@ function AdminOperationsConsole() {
                 variant="destructive"
                 disabled={actionBusy}
                 onClick={handleRejectPayment}
+                className="w-full sm:w-auto"
               >
                 {actionBusy ? 'Rejecting...' : 'Confirm Reject'}
               </Button>
@@ -2050,8 +2051,8 @@ function AdminOperationsConsole() {
       {/* Confirmation Modal: Record External UPI Refund */}
       {confirmRefund && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2A44]/35 p-4 backdrop-blur-xs">
-          <div className="surface-card w-full max-w-md rounded-3xl border-[#FCA5A5] p-6 shadow-card-hover">
-            <h3 className="font-serif text-xl font-bold text-[#1F2A44]">
+          <div className="surface-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border-[#FCA5A5] p-5 shadow-card-hover sm:rounded-3xl sm:p-6">
+            <h3 className="break-words font-serif text-xl font-bold text-[#1F2A44]">
               Confirm External Refund ({confirmRefund.order_number})
             </h3>
             <p className="mt-2 text-xs text-[#5B6578]">
@@ -2065,14 +2066,15 @@ function AdminOperationsConsole() {
               value={refundNote}
               onChange={(e) => setRefundNote(e.target.value)}
             />
-            <div className="mt-5 flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setConfirmRefund(null)}>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="ghost" onClick={() => setConfirmRefund(null)} className="w-full sm:w-auto">
                 Cancel
               </Button>
               <Button
                 type="button"
                 variant="destructive"
                 disabled={actionBusy}
+                className="w-full sm:w-auto"
                 onClick={async () => {
                   setActionBusy(true);
                   try {

@@ -126,11 +126,11 @@ export function ConceptPreviewPanel({
         </div>
       </div>
 
-      {/* Section Tabs */}
+      {/* Section Tabs (swipeable on mobile, wrapped on tablet+) */}
       <div
         role="tablist"
         aria-label="Concept preview sections"
-        className="mt-6 flex flex-wrap gap-2"
+        className="no-scrollbar -mx-1 mt-6 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
       >
         {hasConcepts && (
           <button
@@ -139,7 +139,7 @@ export function ConceptPreviewPanel({
             aria-selected={activeTab === 'concepts'}
             onClick={() => setActiveTab('concepts')}
             className={cn(
-              'inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
+              'inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all sm:px-4 sm:text-sm',
               activeTab === 'concepts'
                 ? 'bg-[#F2B84B] text-[#1F2A44] shadow-sm'
                 : 'border border-[#E6E8EF] bg-white text-[#5B6578] hover:border-[#3457C9]/50 hover:text-[#1F2A44]',
@@ -157,7 +157,7 @@ export function ConceptPreviewPanel({
             aria-selected={activeTab === 'toc'}
             onClick={() => setActiveTab('toc')}
             className={cn(
-              'inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
+              'inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all sm:px-4 sm:text-sm',
               activeTab === 'toc'
                 ? 'bg-[#F2B84B] text-[#1F2A44] shadow-sm'
                 : 'border border-[#E6E8EF] bg-white text-[#5B6578] hover:border-[#3457C9]/50 hover:text-[#1F2A44]',
@@ -175,7 +175,7 @@ export function ConceptPreviewPanel({
             aria-selected={activeTab === 'samples'}
             onClick={() => setActiveTab('samples')}
             className={cn(
-              'inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
+              'inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all sm:px-4 sm:text-sm',
               activeTab === 'samples'
                 ? 'bg-[#F2B84B] text-[#1F2A44] shadow-sm'
                 : 'border border-[#E6E8EF] bg-white text-[#5B6578] hover:border-[#3457C9]/50 hover:text-[#1F2A44]',
@@ -329,7 +329,7 @@ export function ConceptPreviewPanel({
                     aria-hidden="true"
                   />
 
-                  <div className="p-6 sm:p-10">
+                  <div className="min-w-0 p-4 sm:p-10">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E8EF] pb-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#3457C9]">
                       <span>{currentPage.chapterTitle}</span>
                       <span className="text-[#5B6578]">Sample Page {currentPage.pageNumber}</span>

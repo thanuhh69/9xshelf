@@ -47,11 +47,13 @@ export function Navbar() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen(true);
+      } else if (e.key === 'Escape' && mobileOpen) {
+        setMobileOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [mobileOpen]);
 
   const handleLogout = async () => {
     await logout();
@@ -68,10 +70,10 @@ export function Navbar() {
             : 'border-b border-[#E6E8EF]/80 bg-[#FFFDF8]',
         )}
       >
-        <div className="page-shell flex h-16 items-center justify-between gap-3 md:h-[72px]">
+        <div className="page-shell flex h-[60px] items-center justify-between gap-2 sm:h-16 sm:gap-3 md:h-[72px]">
           <Link
             to="/"
-            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3457C9]"
+            className="min-w-0 shrink rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3457C9]"
             aria-label="9X Shelf by Quantum9X Home"
           >
             <BrandLogo variant="full" />
@@ -167,7 +169,7 @@ export function Navbar() {
           </div>
 
           {/* Mobile Compact Header Controls */}
-          <div className="flex items-center gap-1.5 md:hidden">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 md:hidden">
             <Button
               type="button"
               variant="secondary"
@@ -197,10 +199,22 @@ export function Navbar() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.22 }}
-              className="overflow-hidden border-t border-[#E6E8EF] bg-white shadow-card md:hidden"
+              transition={{ duration: 0.2 }}
+              className="max-h-[calc(100dvh-60px)] overflow-y-auto border-t border-[#E6E8EF] bg-white shadow-card md:hidden"
             >
-              <div className="page-shell flex flex-col gap-1.5 py-4">
+              <div className="page-shell flex flex-col gap-1.5 py-4 pb-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    setSearchOpen(true);
+                  }}
+                  className="mb-1 flex min-h-[44px] w-full items-center gap-2.5 rounded-xl border border-[#E6E8EF] bg-[#FFFDF8] px-3.5 text-left text-sm text-[#5B6578]"
+                >
+                  <Search className="h-4 w-4 shrink-0 text-[#3457C9]" />
+                  <span>Search books, topics, authors...</span>
+                </button>
+
                 {NAV_LINKS.map((item) => (
                   <NavLink
                     key={item.to}
@@ -233,6 +247,18 @@ export function Navbar() {
                     >
                       My Library
                     </NavLink>
+                    <NavLink
+                      to="/dashboard/orders"
+                      className="min-h-[44px] flex items-center rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#1F2A44] hover:bg-[#EEF4FF]/60"
+                    >
+                      My Orders &amp; UPI Status
+                    </NavLink>
+                    <NavLink
+                      to="/dashboard/wishlist"
+                      className="min-h-[44px] flex items-center rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#1F2A44] hover:bg-[#EEF4FF]/60"
+                    >
+                      Wishlist
+                    </NavLink>
                     <div className="mt-2 border-t border-[#E6E8EF] pt-3">
                       <Button
                         type="button"
@@ -241,13 +267,13 @@ export function Navbar() {
                         onClick={handleLogout}
                         className="w-full"
                       >
-                        <LogOut className="h-4 w-4" />
-                        Sign Out ({user.email})
+                        <LogOut className="h-4 w-4 shrink-0" />
+                        <span className="truncate">Sign Out ({user.email})</span>
                       </Button>
                     </div>
                   </>
                 ) : (
-                  <div className="mt-2 grid grid-cols-2 gap-2.5 border-t border-[#E6E8EF] pt-3">
+                  <div className="mt-2 grid grid-cols-1 gap-2.5 border-t border-[#E6E8EF] pt-3 min-[360px]:grid-cols-2">
                     <Button asChild variant="secondary">
                       <Link to="/login">Sign In</Link>
                     </Button>

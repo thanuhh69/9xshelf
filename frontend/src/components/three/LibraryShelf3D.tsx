@@ -194,10 +194,10 @@ export function LibraryShelf3D({ items, selectedBookId, onSelect }: LibraryShelf
         </Canvas>
       </WebGLErrorBoundary>
 
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap">
-        <span className="rounded-full border border-[#E6E8EF] bg-white/95 px-3.5 py-1 text-[11px] font-medium text-[#5B6578] shadow-sm">
+      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
+        <span className="max-w-full truncate rounded-full border border-[#E6E8EF] bg-white/95 px-3 py-1 text-[11px] font-medium text-[#5B6578] shadow-sm">
           {isTouch
-            ? 'Swipe to rotate · Tap a book on your shelf to read'
+            ? 'Swipe to rotate · Tap a book to read'
             : 'Drag to rotate · Click a book on your shelf to read'}
         </span>
       </div>

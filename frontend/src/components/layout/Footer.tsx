@@ -19,9 +19,9 @@ const LEGAL_LINKS = [
 export function Footer() {
   return (
     <footer className="w-full border-t border-[#E6E8EF] bg-[#EEF4FF]">
-      <div className="page-shell py-12 pb-24 md:py-14 md:pb-12">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
-          <div>
+      <div className="page-shell py-10 pb-24 md:py-14 md:pb-12">
+        <div className="grid gap-8 sm:gap-10 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
+          <div className="min-w-0">
             <Link to="/" className="inline-block">
               <BrandLogo variant="full" />
             </Link>
@@ -32,48 +32,50 @@ export function Footer() {
             <div className="mt-4">
               <a
                 href="mailto:support@quantum9x.com"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-[#3457C9] hover:underline"
+                className="inline-flex min-h-[36px] items-center gap-2 break-all text-sm font-semibold text-[#3457C9] hover:underline"
               >
-                <Mail className="h-4 w-4" />
+                <Mail className="h-4 w-4 shrink-0" />
                 support@quantum9x.com
               </a>
             </div>
           </div>
 
-          <div>
-            <h3 className="font-sans text-xs font-bold uppercase tracking-[0.18em] text-[#3457C9]">
-              Marketplace
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              {EXPLORE_LINKS.map((link) => (
-                <li key={link.to}>
-                  <Link
-                    to={link.to}
-                    className="font-medium text-[#5B6578] transition-colors hover:text-[#3457C9]"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <div className="grid grid-cols-2 gap-6 md:contents">
+            <div>
+              <h3 className="font-sans text-xs font-bold uppercase tracking-[0.16em] text-[#3457C9]">
+                Marketplace
+              </h3>
+              <ul className="mt-3.5 space-y-2.5 text-sm">
+                {EXPLORE_LINKS.map((link) => (
+                  <li key={link.to}>
+                    <Link
+                      to={link.to}
+                      className="inline-block py-0.5 font-medium text-[#5B6578] transition-colors hover:text-[#3457C9]"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          <div>
-            <h3 className="font-sans text-xs font-bold uppercase tracking-[0.18em] text-[#3457C9]">
-              Policies
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              {LEGAL_LINKS.map((link) => (
-                <li key={link.to}>
-                  <Link
-                    to={link.to}
-                    className="font-medium text-[#5B6578] transition-colors hover:text-[#3457C9]"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div>
+              <h3 className="font-sans text-xs font-bold uppercase tracking-[0.16em] text-[#3457C9]">
+                Policies
+              </h3>
+              <ul className="mt-3.5 space-y-2.5 text-sm">
+                {LEGAL_LINKS.map((link) => (
+                  <li key={link.to}>
+                    <Link
+                      to={link.to}
+                      className="inline-block py-0.5 font-medium text-[#5B6578] transition-colors hover:text-[#3457C9]"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
 

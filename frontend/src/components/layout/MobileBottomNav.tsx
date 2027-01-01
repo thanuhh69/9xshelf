@@ -35,7 +35,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E6E8EF] bg-white shadow-[0_-2px_10px_rgba(31,42,68,0.05)] md:hidden"
+      className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-[#E6E8EF] bg-white shadow-[0_-2px_10px_rgba(31,42,68,0.05)] md:hidden"
     >
       <div className="grid grid-cols-4">
         {items.map((item) => {
@@ -47,7 +47,7 @@ export function MobileBottomNav() {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition-colors',
+                  'flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] min-[360px]:text-[11px] font-semibold transition-colors',
                   isActive ? 'text-[#3457C9]' : 'text-[#5B6578] hover:text-[#1F2A44]',
                 )
               }
@@ -56,13 +56,13 @@ export function MobileBottomNav() {
                 <>
                   <span
                     className={cn(
-                      'flex h-7 w-12 items-center justify-center rounded-full transition-colors',
+                      'flex h-7 w-11 items-center justify-center rounded-full transition-colors',
                       isActive && 'bg-[#EEF4FF]',
                     )}
                   >
                     <Icon className="h-[18px] w-[18px]" />
                   </span>
-                  <span>{item.label}</span>
+                  <span className="truncate">{item.label}</span>
                 </>
               )}
             </NavLink>

@@ -154,7 +154,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
             animate={{ opacity: 1, rotateY: 0, y: 0 }}
             exit={{ opacity: 0, rotateY: mode === 'login' ? 8 : -8 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="surface-card w-full rounded-3xl p-6 sm:p-9"
+            className="surface-card w-full rounded-2xl p-5 sm:rounded-3xl sm:p-9"
           >
             <div className="flex flex-col items-center text-center">
               <BrandLogo variant="compact" />

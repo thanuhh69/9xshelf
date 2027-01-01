@@ -238,10 +238,12 @@ export function HeroShelfScene({ featuredBook, onSelectFeaturedBook }: HeroShelf
         fallback
       )}
 
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap">
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#E6E8EF] bg-white/95 px-3.5 py-1 text-[11px] font-medium text-[#5B6578] shadow-sm">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#F2B84B]" />
-          {isTouch ? 'Swipe to rotate, tap to preview' : 'Drag to rotate, click to preview'}
+      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
+        <span className="inline-flex max-w-full items-center gap-2 truncate rounded-full border border-[#E6E8EF] bg-white/95 px-3 py-1 text-[11px] font-medium text-[#5B6578] shadow-sm">
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F2B84B]" />
+          <span className="truncate">
+            {isTouch ? 'Swipe to rotate, tap to preview' : 'Drag to rotate, click to preview'}
+          </span>
         </span>
       </div>
     </div>

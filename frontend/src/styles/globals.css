@@ -36,13 +36,21 @@
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     scroll-behavior: smooth;
     overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     background-color: #fffdf8;
     color: #1f2a44;
     overflow-x: clip;
-    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
   }
 
   h1,
@@ -65,9 +73,21 @@
 }
 
 @layer utilities {
-  /* Full-screen edge-to-edge padding: 16px on mobile up to 64px on desktop */
+  /* Full-screen edge-to-edge padding: 14px on 320px, 16px on standard mobile, up to 64px on desktop */
   .page-shell {
-    @apply w-full px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16;
+    @apply w-full px-3.5 min-[360px]:px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16;
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   .surface-card {

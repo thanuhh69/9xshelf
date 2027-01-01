@@ -30,10 +30,10 @@ export function BookCard3D({ book, variant = 'grid', className }: BookCard3DProp
           className,
         )}
       >
-        <div className="relative z-10 grid items-center gap-7 lg:grid-cols-[270px_1fr] xl:grid-cols-[300px_1fr] lg:gap-12">
+        <div className="relative z-10 grid items-center gap-6 sm:gap-7 lg:grid-cols-[270px_1fr] xl:grid-cols-[300px_1fr] lg:gap-12">
           {/* Lightweight GPU-accelerated cover elevation inside soft pastel mat */}
-          <div className={cn('rounded-2xl p-5 sm:p-6', tintBg)}>
-            <div className="mx-auto w-44 transition-transform duration-300 ease-out will-change-transform group-hover:-translate-y-1.5 group-hover:scale-[1.02] sm:w-52 lg:w-full">
+          <div className={cn('min-w-0 rounded-2xl p-4 sm:p-6', tintBg)}>
+            <div className="mx-auto w-40 transition-transform duration-300 ease-out will-change-transform group-hover:-translate-y-1.5 group-hover:scale-[1.02] sm:w-52 lg:w-full">
               <Link
                 to={`/books/${book.slug}`}
                 className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3457C9]"
@@ -50,7 +50,7 @@ export function BookCard3D({ book, variant = 'grid', className }: BookCard3DProp
           </div>
 
           {/* Editorial copy & metadata */}
-          <div className="flex flex-col">
+          <div className="flex min-w-0 flex-col">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="gold">
                 <Sparkles className="h-3.5 w-3.5" />
@@ -114,17 +114,17 @@ export function BookCard3D({ book, variant = 'grid', className }: BookCard3DProp
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <Button asChild size="default">
+              <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                <Button asChild size="default" className="w-full sm:w-auto">
                   <Link to={`/books/${book.slug}?preview=1`}>
-                    <BookOpen className="h-4 w-4" />
-                    Open 3D Concept Preview
+                    <BookOpen className="h-4 w-4 shrink-0" />
+                    <span className="truncate">Open 3D Preview</span>
                   </Link>
                 </Button>
-                <Button asChild variant="secondary" size="default">
+                <Button asChild variant="secondary" size="default" className="w-full sm:w-auto">
                   <Link to={`/books/${book.slug}`}>
                     View Details
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-4 w-4 shrink-0" />
                   </Link>
                 </Button>
               </div>
@@ -138,7 +138,7 @@ export function BookCard3D({ book, variant = 'grid', className }: BookCard3DProp
   return (
     <article
       className={cn(
-        'group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#E6E8EF] bg-white p-3.5 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-[#3457C9]/40 hover:shadow-card-hover sm:p-4',
+        'group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E6E8EF] bg-white p-3 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-[#3457C9]/40 hover:shadow-card-hover sm:p-4',
         className,
       )}
     >

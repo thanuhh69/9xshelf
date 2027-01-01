@@ -41,9 +41,9 @@ const DASH_NAV = [
 export function DashboardLayout() {
   const { user } = useAuth();
   return (
-    <div className="page-shell py-8 pb-24 md:pb-20">
-      <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
-        <aside className="space-y-3">
+    <div className="page-shell py-6 pb-24 sm:py-8 md:pb-20">
+      <div className="grid gap-6 sm:gap-8 lg:grid-cols-[260px_1fr]">
+        <aside className="min-w-0 space-y-3">
           <div className="surface-card rounded-2xl p-4">
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#3457C9]">
               Reader Account
@@ -56,7 +56,7 @@ export function DashboardLayout() {
 
           <nav
             aria-label="Customer dashboard navigation"
-            className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible"
+            className="no-scrollbar -mx-3.5 flex gap-1.5 overflow-x-auto px-3.5 pb-1 sm:mx-0 sm:px-0 lg:flex-col lg:overflow-visible"
           >
             {DASH_NAV.map((item) => {
               const Icon = item.icon;
@@ -137,47 +137,47 @@ export function DashboardOverviewPage() {
         <h1 className="mt-2 font-serif text-3xl font-bold text-[#1F2A44]">Your Reading Hub</h1>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {stats.map((st, idx) => (
           <motion.div
             key={st.label}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: idx * 0.05 }}
-            className={`rounded-2xl border border-[#E6E8EF] p-5 shadow-sm ${STAT_TINTS[idx % STAT_TINTS.length]}`}
+            className={`min-w-0 rounded-2xl border border-[#E6E8EF] p-3.5 shadow-sm sm:p-5 ${STAT_TINTS[idx % STAT_TINTS.length]}`}
           >
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5B6578]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#5B6578] sm:text-[11px] sm:tracking-[0.14em]">
               {st.label}
             </p>
-            <p className="mt-2 font-serif text-3xl font-bold text-[#1F2A44]">{st.value}</p>
-            <p className="mt-1 text-xs font-medium text-[#3457C9]">{st.sub}</p>
+            <p className="mt-1.5 font-serif text-2xl font-bold text-[#1F2A44] sm:mt-2 sm:text-3xl">{st.value}</p>
+            <p className="mt-1 text-[11px] font-medium text-[#3457C9] sm:text-xs">{st.sub}</p>
           </motion.div>
         ))}
       </div>
 
       {d.continue_reading ? (
-        <section className="surface-card rounded-3xl p-6">
+        <section className="surface-card rounded-2xl p-4 sm:rounded-3xl sm:p-6">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#3457C9]">
             Continue Reading
           </p>
-          <div className="mt-4 flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-4">
-              <div className="w-16 shrink-0">
+          <div className="mt-4 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center sm:gap-5">
+            <div className="flex min-w-0 w-full items-center gap-3.5 sm:w-auto sm:gap-4">
+              <div className="w-14 shrink-0 sm:w-16">
                 <BookCover2D
                   title={d.continue_reading.title}
                   coverImageUrl={d.continue_reading.cover_image_url}
                   mini
                 />
               </div>
-              <div>
-                <h2 className="font-serif text-xl font-bold text-[#1F2A44]">
+              <div className="min-w-0 flex-1">
+                <h2 className="break-words font-serif text-lg font-bold text-[#1F2A44] sm:text-xl">
                   {d.continue_reading.title}
                 </h2>
                 <p className="mt-1 text-xs text-[#5B6578]">
                   Page {d.continue_reading.current_page} of {d.continue_reading.total_pages} ·{' '}
                   {Math.round(Number(d.continue_reading.percent_complete))}% complete
                 </p>
-                <div className="mt-2.5 h-2 w-48 overflow-hidden rounded-full bg-[#EEF4FF]">
+                <div className="mt-2.5 h-2 w-full max-w-[220px] overflow-hidden rounded-full bg-[#EEF4FF]">
                   <div
                     className="h-full rounded-full bg-[#F2B84B]"
                     style={{
@@ -187,7 +187,7 @@ export function DashboardOverviewPage() {
                 </div>
               </div>
             </div>
-            <Button asChild>
+            <Button asChild className="w-full sm:w-auto">
               <Link to={`/reader/${d.continue_reading.book_id}`}>
                 <BookOpen className="h-4 w-4" />
                 Resume Reading
@@ -293,26 +293,26 @@ export function DashboardLibraryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div>
           <Badge variant="gold">3D Personal Bookshelf</Badge>
-          <h1 className="mt-2 font-serif text-3xl font-bold text-[#1F2A44]">My Library</h1>
+          <h1 className="mt-2 font-serif text-2xl font-bold text-[#1F2A44] sm:text-3xl">My Library</h1>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <div className="relative">
+        <div className="flex w-full flex-col gap-2 min-[420px]:flex-row sm:w-auto">
+          <div className="relative min-w-0 flex-1 sm:w-52">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3457C9]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter library..."
-              className="w-48 pl-9"
+              className="w-full pl-9"
             />
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             aria-label="Filter by reading status"
-            className="min-h-[44px] rounded-xl border border-[#E6E8EF] bg-white px-3 text-xs font-medium text-[#1F2A44]"
+            className="min-h-[44px] w-full rounded-xl border border-[#E6E8EF] bg-white px-3 text-base sm:text-xs font-medium text-[#1F2A44] min-[420px]:w-auto"
           >
             <option value="all">All Statuses</option>
             <option value="not_started">Not Started</option>
@@ -345,10 +345,10 @@ export function DashboardLibraryPage() {
           />
 
           {activeBook && (
-            <div className="surface-card flex flex-col items-start justify-between gap-5 rounded-3xl p-6 sm:flex-row sm:items-center">
-              <div>
+            <div className="surface-card flex flex-col items-start justify-between gap-5 rounded-2xl p-4 sm:rounded-3xl sm:p-6 sm:flex-row sm:items-center">
+              <div className="min-w-0">
                 <Badge variant="peach">{activeBook.category_name}</Badge>
-                <h2 className="mt-2 font-serif text-2xl font-bold text-[#1F2A44]">
+                <h2 className="mt-2 break-words font-serif text-xl font-bold text-[#1F2A44] sm:text-2xl">
                   {activeBook.title}
                 </h2>
                 <p className="mt-1 text-xs text-[#5B6578]">
@@ -356,8 +356,8 @@ export function DashboardLibraryPage() {
                   {activeBook.total_pages} ({Math.round(Number(activeBook.percent_complete))}%)
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2.5">
-                <Button asChild>
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:gap-2.5">
+                <Button asChild className="w-full sm:w-auto">
                   <Link to={`/reader/${activeBook.book_id}`}>
                     <BookOpen className="h-4 w-4" />
                     Read Now
@@ -368,11 +368,12 @@ export function DashboardLibraryPage() {
                   variant="secondary"
                   disabled={downloadingId === activeBook.book_id}
                   onClick={() => handleDownload(activeBook.book_id)}
+                  className="w-full sm:w-auto"
                 >
                   <Download className="h-4 w-4 text-[#3457C9]" />
                   {downloadingId === activeBook.book_id ? 'Preparing...' : 'Download PDF'}
                 </Button>
-                <Button asChild variant="outline">
+                <Button asChild variant="outline" className="w-full sm:w-auto">
                   <Link to={`/books/${activeBook.slug}`}>Open Details</Link>
                 </Button>
               </div>

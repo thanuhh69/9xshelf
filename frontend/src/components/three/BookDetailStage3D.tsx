@@ -110,7 +110,7 @@ export function BookDetailStage3D({
 
   if (flatView || !webglReady) {
     return (
-      <div className="relative flex min-h-[360px] items-center justify-center rounded-3xl border border-[#E6E8EF] bg-[#EEF4FF]/70 p-6 sm:min-h-[450px]">
+      <div className="relative flex min-h-[290px] items-center justify-center rounded-3xl border border-[#E6E8EF] bg-[#EEF4FF]/70 p-5 min-[390px]:min-h-[340px] sm:min-h-[450px]">
         {fallback}
       </div>
     );
@@ -119,7 +119,7 @@ export function BookDetailStage3D({
   return (
     <div
       ref={containerRef}
-      className="relative h-[360px] w-full overflow-hidden rounded-3xl border border-[#E6E8EF] bg-gradient-to-br from-[#EEF4FF] via-[#FFFDF8] to-[#F1EDFF]/60 sm:h-[470px]"
+      className="relative h-[290px] w-full overflow-hidden rounded-3xl border border-[#E6E8EF] bg-gradient-to-br from-[#EEF4FF] via-[#FFFDF8] to-[#F1EDFF]/60 min-[390px]:h-[340px] sm:h-[470px]"
       aria-label={`Interactive 3D model of ${book.title}`}
     >
       <WebGLErrorBoundary fallback={fallback}>
@@ -169,11 +169,13 @@ export function BookDetailStage3D({
         </Canvas>
       </WebGLErrorBoundary>
 
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap">
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#E6E8EF] bg-white/95 px-3.5 py-1 text-[11px] font-medium text-[#5B6578] shadow-sm">
-          {isTouch
-            ? `Swipe to rotate · Tap book to ${isOpen ? 'close' : 'open'}`
-            : `Drag to rotate · Click book to ${isOpen ? 'close' : 'open'}`}
+      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
+        <span className="inline-flex max-w-full items-center gap-2 truncate rounded-full border border-[#E6E8EF] bg-white/95 px-3 py-1 text-[11px] font-medium text-[#5B6578] shadow-sm">
+          <span className="truncate">
+            {isTouch
+              ? `Swipe to rotate · Tap book to ${isOpen ? 'close' : 'open'}`
+              : `Drag to rotate · Click book to ${isOpen ? 'close' : 'open'}`}
+          </span>
         </span>
       </div>
     </div>

@@ -236,12 +236,12 @@ export function BookDetailPage() {
         </Link>
 
         {/* Full-Width Two-Column Desktop / Stacked Mobile */}
-        <div className="mt-6 grid items-start gap-8 lg:grid-cols-[0.92fr_1.08fr] lg:gap-12 xl:gap-16">
-          <div>
+        <div className="mt-5 grid items-start gap-6 sm:mt-6 sm:gap-8 lg:grid-cols-[0.92fr_1.08fr] lg:gap-12 xl:gap-16">
+          <div className="min-w-0">
             <Suspense
               fallback={
-                <div className="flex h-[360px] w-full items-center justify-center rounded-3xl border border-[#E6E8EF] bg-[#EEF4FF]/70 p-6 sm:h-[470px]">
-                  <div className="w-52 sm:w-60">
+                <div className="flex h-[290px] w-full items-center justify-center rounded-3xl border border-[#E6E8EF] bg-[#EEF4FF]/70 p-6 min-[390px]:h-[340px] sm:h-[450px]">
+                  <div className="w-44 sm:w-60">
                     <BookCover2D
                       title={book.title}
                       subtitle={book.subtitle}
@@ -263,7 +263,7 @@ export function BookDetailPage() {
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <Button type="button" size="sm" variant="secondary" onClick={handleOpenPreview}>
                 <BookOpen className="h-4 w-4 text-[#3457C9]" />
-                {isBookOpen ? 'Jump to Concept Preview' : 'Open Book & Concept Preview'}
+                {isBookOpen ? 'Jump to Preview' : 'Open 3D Preview'}
               </Button>
               <Button
                 type="button"
@@ -277,7 +277,7 @@ export function BookDetailPage() {
             </div>
           </div>
 
-          <div className="flex flex-col">
+          <div className="flex min-w-0 flex-col">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="peach">{book.category.name}</Badge>
               {book.editionLabel && <Badge variant="navy">{book.editionLabel}</Badge>}
@@ -320,9 +320,9 @@ export function BookDetailPage() {
                 </Badge>
               </div>
 
-              <div className="mt-5 flex flex-wrap gap-3">
+              <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
                 {ownsBook ? (
-                  <Button asChild size="lg" className="flex-1 sm:flex-none">
+                  <Button asChild size="lg" className="w-full sm:w-auto">
                     <Link to={`/reader/${book.id}`}>
                       <BookOpen className="h-4 w-4" />
                       Read Now in Library
@@ -334,7 +334,7 @@ export function BookDetailPage() {
                     size="lg"
                     onClick={handleBuyNow}
                     disabled={!book.isPurchasable || creatingOrder}
-                    className="flex-1 sm:flex-none"
+                    className="w-full sm:w-auto"
                   >
                     <ShoppingBag className="h-4 w-4" />
                     {creatingOrder ? 'Creating Order...' : `Buy Now — ${formatINR(effectivePrice)}`}
@@ -346,6 +346,7 @@ export function BookDetailPage() {
                   size="lg"
                   variant="secondary"
                   onClick={handleToggleWishlist}
+                  className="w-full sm:w-auto"
                 >
                   <Heart
                     className={`h-4 w-4 ${inWishlist ? 'fill-[#F2B84B] text-[#F2B84B]' : 'text-[#3457C9]'}`}
@@ -479,7 +480,7 @@ export function BookDetailPage() {
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
                 placeholder="What helped you most in this book?"
-                className="mt-3 w-full rounded-xl border border-[#E6E8EF] bg-[#FFFDF8] px-3.5 py-2.5 text-sm text-[#1F2A44] placeholder:text-[#5B6578] focus:border-[#3457C9] focus:outline-none"
+                className="mt-3 w-full rounded-xl border border-[#E6E8EF] bg-[#FFFDF8] px-3.5 py-2.5 text-base sm:text-sm text-[#1F2A44] placeholder:text-[#5B6578] focus:border-[#3457C9] focus:outline-none"
               />
               <Button type="submit" size="sm" disabled={submittingReview} className="mt-3">
                 {submittingReview ? 'Publishing...' : 'Publish Verified Review'}
@@ -533,15 +534,15 @@ export function BookDetailPage() {
         )}
       </div>
 
-      {/* STICKY BUY NOW BAR (White, high-contrast, touch-friendly) */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E6E8EF] bg-white shadow-sheet">
-        <div className="page-shell flex items-center justify-between gap-3 py-3">
-          <div className="min-w-0">
-            <p className="truncate font-serif text-sm font-bold text-[#1F2A44] sm:text-base">
+      {/* STICKY BUY NOW BAR (White, high-contrast, touch-friendly, safe-area aware) */}
+      <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-[#E6E8EF] bg-white shadow-sheet">
+        <div className="page-shell flex items-center justify-between gap-2.5 py-2.5 sm:gap-3 sm:py-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-serif text-xs font-bold text-[#1F2A44] min-[360px]:text-sm sm:text-base">
               {book.title}
             </p>
-            <div className="flex items-baseline gap-2">
-              <span className="font-serif text-lg font-bold text-[#1F2A44]">
+            <div className="flex items-baseline gap-1.5 sm:gap-2">
+              <span className="font-serif text-base font-bold text-[#1F2A44] sm:text-lg">
                 {formatINR(effectivePrice)}
               </span>
               {hasDiscount && (
@@ -555,13 +556,14 @@ export function BookDetailPage() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Button
               type="button"
               variant="secondary"
               size="sm"
               onClick={handleToggleWishlist}
               aria-label="Add to Wishlist"
+              className="min-h-[44px] px-2.5 sm:px-3.5"
             >
               <Heart
                 className={`h-4 w-4 ${inWishlist ? 'fill-[#F2B84B] text-[#F2B84B]' : 'text-[#3457C9]'}`}
@@ -569,7 +571,7 @@ export function BookDetailPage() {
               <span className="hidden sm:inline">{inWishlist ? 'Saved' : 'Wishlist'}</span>
             </Button>
             {ownsBook ? (
-              <Button asChild size="default">
+              <Button asChild size="default" className="px-3.5 sm:px-5">
                 <Link to={`/reader/${book.id}`}>
                   <BookOpen className="h-4 w-4" />
                   Read Now
@@ -581,6 +583,7 @@ export function BookDetailPage() {
                 size="default"
                 onClick={handleBuyNow}
                 disabled={!book.isPurchasable || creatingOrder}
+                className="px-3.5 sm:px-5"
               >
                 <ShoppingBag className="h-4 w-4" />
                 {creatingOrder ? 'Starting...' : 'Buy Now'}

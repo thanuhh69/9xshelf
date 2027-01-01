@@ -491,7 +491,7 @@ export function AdminBookEditor({
       </div>
 
       {/* Sub-navigation tabs */}
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="no-scrollbar -mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {[
           { id: 'details' as const, label: '1. Details & Pricing', icon: BookOpen, locked: false },
           { id: 'files' as const, label: '2. Cover Page & PDFs', icon: ImageIcon, locked: !isEditing },
@@ -522,7 +522,7 @@ export function AdminBookEditor({
               disabled={t.locked}
               onClick={() => setSubTab(t.id)}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors',
+                'inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors',
                 subTab === t.id
                   ? 'bg-[#1F2A44] text-white'
                   : t.locked

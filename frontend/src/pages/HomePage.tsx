@@ -168,21 +168,21 @@ export function HomePage() {
         />
 
         <div className="page-shell relative z-10">
-          <div className="grid items-center gap-6 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10 xl:gap-14">
+          <div className="grid items-center gap-5 sm:gap-6 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10 xl:gap-14">
             {/* Editorial Copy (order-2 below 3D books on mobile; order-1 left on desktop) */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="order-2 lg:order-1"
+              className="order-2 min-w-0 lg:order-1"
             >
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#3457C9]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#3457C9] sm:text-xs sm:tracking-[0.2em]">
                 9X Shelf by Quantum9X · Discover. Read. Grow.
               </p>
 
-              <h1 className="mt-2.5 font-serif text-3xl font-bold leading-[1.08] tracking-tight text-[#1F2A44] sm:text-5xl xl:text-[3.75rem]">
+              <h1 className="mt-2.5 font-serif text-[1.75rem] font-bold leading-[1.1] tracking-tight text-[#1F2A44] min-[360px]:text-3xl sm:text-5xl xl:text-[3.75rem]">
                 A Better Shelf.{' '}
-                <span className="text-[#3457C9] block sm:inline">A Smarter You.</span>
+                <span className="block text-[#3457C9] sm:inline">A Smarter You.</span>
               </h1>
 
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#1F2A44]/85 sm:mt-4 sm:text-lg">
@@ -190,9 +190,9 @@ export function HomePage() {
                 real sample pages in 3D before you pay.
               </p>
 
-              <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-6">
-                <MagneticButton>
-                  <Button asChild size="lg">
+              <div className="mt-5 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                <MagneticButton className="w-full sm:w-auto">
+                  <Button asChild size="lg" className="w-full sm:w-auto">
                     <Link to="/books">
                       Explore Books
                       <ArrowRight className="h-4 w-4" />
@@ -200,8 +200,8 @@ export function HomePage() {
                   </Button>
                 </MagneticButton>
 
-                <MagneticButton>
-                  <Button asChild size="lg" variant="secondary">
+                <MagneticButton className="w-full sm:w-auto">
+                  <Button asChild size="lg" variant="secondary" className="w-full sm:w-auto">
                     <Link
                       to={
                         featuredBook
@@ -218,7 +218,7 @@ export function HomePage() {
             </motion.div>
 
             {/* Interactive 3D Daylight Book Stack on Warm Wooden Shelf (lazy-loaded with instant 2D cover) */}
-            <div className="order-1 lg:order-2">
+            <div className="order-1 min-w-0 lg:order-2">
               {featuredBook ? (
                 <Suspense
                   fallback={
@@ -318,10 +318,10 @@ export function HomePage() {
                 </Button>
               </div>
 
-              <div className="mt-8 grid gap-8 lg:grid-cols-2">
+              <div className="mt-8 grid gap-6 sm:gap-8 lg:grid-cols-2">
                 {/* Real Concepts List */}
                 {featuredDetail.concepts.length > 0 && (
-                  <div className="surface-card rounded-3xl p-6">
+                  <div className="surface-card min-w-0 rounded-2xl p-4 sm:rounded-3xl sm:p-6">
                     <div className="flex items-center justify-between border-b border-[#E6E8EF] pb-4">
                       <h3 className="flex items-center gap-2 font-serif text-xl font-bold text-[#1F2A44]">
                         <Layers className="h-5 w-5 text-[#3457C9]" />
@@ -354,7 +354,7 @@ export function HomePage() {
 
                 {/* Real Sample Pages Reader Excerpt */}
                 {activeSample && (
-                  <div className="surface-card flex flex-col justify-between rounded-3xl p-6">
+                  <div className="surface-card flex min-w-0 flex-col justify-between rounded-2xl p-4 sm:rounded-3xl sm:p-6">
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E8EF] pb-4">
                         <h3 className="flex items-center gap-2 font-serif text-xl font-bold text-[#1F2A44]">
@@ -403,11 +403,11 @@ export function HomePage() {
                           ))}
                         </div>
                         {activeSample.codeSnippet && (
-                          <div className="mt-4 overflow-hidden rounded-xl border border-[#DCE5FA] bg-[#EEF4FF]">
+                          <div className="mt-4 max-w-full overflow-hidden rounded-xl border border-[#DCE5FA] bg-[#EEF4FF]">
                             <div className="border-b border-[#DCE5FA] bg-white/80 px-3.5 py-1.5 text-[11px] font-semibold text-[#3457C9]">
                               {activeSample.codeSnippet.caption}
                             </div>
-                            <pre className="overflow-x-auto p-3.5 text-xs text-[#1F2A44]">
+                            <pre className="max-w-full overflow-x-auto p-3.5 text-xs text-[#1F2A44]">
                               <code>{activeSample.codeSnippet.code}</code>
                             </pre>
                           </div>

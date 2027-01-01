@@ -191,10 +191,10 @@ export function CheckoutPage() {
         Back to My Orders
       </Link>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
           <Badge variant="gold">Direct UPI Checkout · Zero Gateway Fee</Badge>
-          <h1 className="mt-2 font-serif text-3xl font-bold text-[#1F2A44] sm:text-4xl">
+          <h1 className="mt-2 break-words font-serif text-2xl font-bold text-[#1F2A44] sm:text-4xl">
             Order {order.order_number}
           </h1>
         </div>
@@ -336,10 +336,10 @@ export function CheckoutPage() {
       )}
 
       {/* Full-Width Two-Column Checkout Grid */}
-      <div className="mt-8 grid gap-8 lg:grid-cols-[0.88fr_1.12fr] xl:gap-12">
+      <div className="mt-8 grid gap-6 sm:gap-8 lg:grid-cols-[0.88fr_1.12fr] xl:gap-12">
         {/* Left: Daylight 3D Book + Order Summary */}
-        <div className="space-y-6">
-          <div className="surface-card rounded-3xl p-6">
+        <div className="min-w-0 space-y-6">
+          <div className="surface-card rounded-2xl p-4 sm:rounded-3xl sm:p-6">
             <h2 className="font-serif text-xl font-bold text-[#1F2A44]">Order Summary</h2>
             {item && (
               <div className="mt-4 space-y-4">
@@ -391,9 +391,9 @@ export function CheckoutPage() {
         </div>
 
         {/* Right: STRICTLY FLAT High-Contrast UPI QR + Instructions + UTR Form */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {upi && canSubmit && (
-            <div className="surface-card rounded-3xl p-6">
+            <div className="surface-card rounded-2xl p-4 sm:rounded-3xl sm:p-6">
               <h2 className="font-serif text-xl font-bold text-[#1F2A44]">
                 Step 1 · Pay Exactly {formatINR(Number(order.total_amount))} via UPI
               </h2>
@@ -476,10 +476,10 @@ export function CheckoutPage() {
                       UPI ID
                     </span>
                     <div className="mt-1 flex items-center gap-2">
-                      <code className="flex-1 rounded-xl border border-[#E6E8EF] bg-[#FFFDF8] px-3 py-2.5 text-xs font-bold text-[#3457C9]">
+                      <code className="min-w-0 flex-1 break-all rounded-xl border border-[#E6E8EF] bg-[#FFFDF8] px-3 py-2.5 text-xs font-bold text-[#3457C9]">
                         {upi.upi_id}
                       </code>
-                      <Button type="button" size="sm" variant="secondary" onClick={handleCopyUpi}>
+                      <Button type="button" size="sm" variant="secondary" onClick={handleCopyUpi} className="shrink-0">
                         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                         {copied ? 'Copied' : 'Copy'}
                       </Button>
@@ -492,13 +492,14 @@ export function CheckoutPage() {
                         Mobile-linked UPI Number
                       </span>
                       <div className="mt-1 flex items-center gap-2">
-                        <code className="flex-1 rounded-xl border border-[#E6E8EF] bg-[#FFFDF8] px-3 py-2 text-xs font-bold text-[#1F2A44]">
+                        <code className="min-w-0 flex-1 break-all rounded-xl border border-[#E6E8EF] bg-[#FFFDF8] px-3 py-2 text-xs font-bold text-[#1F2A44]">
                           {upi.mobile_upi_number}
                         </code>
                         <Button
                           type="button"
                           size="sm"
                           variant="secondary"
+                          className="shrink-0"
                           onClick={async () => {
                             await navigator.clipboard.writeText(upi.mobile_upi_number);
                             setCopiedMobile(true);
@@ -529,19 +530,19 @@ export function CheckoutPage() {
                       <div className="grid grid-cols-3 gap-2">
                         <a
                           href={paytmDeepLink}
-                          className="flex items-center justify-center rounded-xl border border-[#E6E8EF] bg-white px-2.5 py-2 text-xs font-bold text-[#1F2A44] transition hover:border-[#3457C9] hover:bg-[#EEF4FF]"
+                          className="flex min-h-[44px] items-center justify-center rounded-xl border border-[#E6E8EF] bg-white px-2 py-2 text-xs font-bold text-[#1F2A44] transition hover:border-[#3457C9] hover:bg-[#EEF4FF]"
                         >
                           Paytm
                         </a>
                         <a
                           href={phonePeDeepLink}
-                          className="flex items-center justify-center rounded-xl border border-[#E6E8EF] bg-white px-2.5 py-2 text-xs font-bold text-[#1F2A44] transition hover:border-[#3457C9] hover:bg-[#EEF4FF]"
+                          className="flex min-h-[44px] items-center justify-center rounded-xl border border-[#E6E8EF] bg-white px-2 py-2 text-xs font-bold text-[#1F2A44] transition hover:border-[#3457C9] hover:bg-[#EEF4FF]"
                         >
                           PhonePe
                         </a>
                         <a
                           href={gpayDeepLink}
-                          className="flex items-center justify-center rounded-xl border border-[#E6E8EF] bg-white px-2.5 py-2 text-xs font-bold text-[#1F2A44] transition hover:border-[#3457C9] hover:bg-[#EEF4FF]"
+                          className="flex min-h-[44px] items-center justify-center rounded-xl border border-[#E6E8EF] bg-white px-2 py-2 text-xs font-bold text-[#1F2A44] transition hover:border-[#3457C9] hover:bg-[#EEF4FF]"
                         >
                           GPay
                         </a>
@@ -566,7 +567,7 @@ export function CheckoutPage() {
           )}
 
           {canSubmit && (
-            <form onSubmit={handleSubmitUtr} className="surface-card rounded-3xl p-6 space-y-4">
+            <form onSubmit={handleSubmitUtr} className="surface-card space-y-4 rounded-2xl p-4 sm:rounded-3xl sm:p-6">
               <h2 className="font-serif text-xl font-bold text-[#1F2A44]">
                 Step 2 · Submit Your UTR / Transaction Reference
               </h2>

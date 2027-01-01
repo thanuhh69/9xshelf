@@ -68,23 +68,23 @@ export function SearchShelfOverlay({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[80] flex items-start justify-center bg-[#1F2A44]/30 px-4 pt-14 backdrop-blur-sm sm:pt-24"
+          className="fixed inset-0 z-[80] flex items-start justify-center bg-[#1F2A44]/35 px-3 pt-4 sm:px-4 sm:pt-20"
           onClick={onClose}
         >
           <motion.div
             initial={{ opacity: 0, y: -14, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.98 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl overflow-hidden rounded-3xl border border-[#E6E8EF] bg-white shadow-card-hover"
+            className="flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#E6E8EF] bg-white shadow-card-hover sm:rounded-3xl"
             role="dialog"
             aria-modal="true"
             aria-label="Search 9X Shelf books"
           >
             <form
               onSubmit={handleSubmit}
-              className="flex items-center gap-3 border-b border-[#E6E8EF] bg-[#FFFDF8] px-5 py-4"
+              className="flex shrink-0 items-center gap-2 border-b border-[#E6E8EF] bg-[#FFFDF8] px-3.5 py-3 sm:gap-3 sm:px-5 sm:py-4"
             >
               <Search className="h-5 w-5 shrink-0 text-[#3457C9]" />
               <input
@@ -92,15 +92,15 @@ export function SearchShelfOverlay({
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by book title, Python concept, author, or topic..."
-                className="w-full bg-transparent text-base text-[#1F2A44] placeholder:text-[#5B6578] focus:outline-none"
+                placeholder="Search books, topics, or authors..."
+                className="min-w-0 flex-1 bg-transparent text-base text-[#1F2A44] placeholder:text-[#5B6578] focus:outline-none"
                 aria-label="Search books"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  className="rounded-lg px-2.5 py-1 text-xs font-medium text-[#5B6578] hover:bg-[#EEF4FF] hover:text-[#1F2A44]"
+                  className="min-h-[36px] shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-[#5B6578] hover:bg-[#EEF4FF] hover:text-[#1F2A44]"
                 >
                   Clear
                 </button>
@@ -108,14 +108,14 @@ export function SearchShelfOverlay({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-[#E6E8EF] bg-white p-2 text-[#5B6578] transition-colors hover:border-[#3457C9] hover:text-[#3457C9]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E6E8EF] bg-white text-[#5B6578] transition-colors hover:border-[#3457C9] hover:text-[#3457C9]"
                 aria-label="Close search"
               >
                 <X className="h-4 w-4" />
               </button>
             </form>
 
-            <div className="bg-white p-5 sm:p-6">
+            <div className="flex-1 overflow-y-auto bg-white p-4 sm:p-6">
               <div className="mb-4 flex items-center justify-between text-xs font-semibold uppercase tracking-[0.16em] text-[#5B6578]">
                 <span>
                   {query.trim()
@@ -205,8 +205,8 @@ export function SearchShelfOverlay({
                 </div>
               )}
 
-              <div className="mt-4 flex items-center justify-between border-t border-[#E6E8EF] pt-3.5 text-xs text-[#5B6578]">
-                <span>Press Esc to close · Enter to view in Explore</span>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E8EF] pt-3.5 text-xs text-[#5B6578]">
+                <span className="hidden sm:inline">Press Esc to close · Enter to view in Explore</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -217,7 +217,7 @@ export function SearchShelfOverlay({
                         : '/books',
                     );
                   }}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#3457C9] hover:underline"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 font-semibold text-[#3457C9] hover:underline"
                 >
                   Open Explore Catalog
                   <ArrowRight className="h-3.5 w-3.5" />

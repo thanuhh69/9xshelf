@@ -132,7 +132,7 @@ export function ExplorePage() {
           value={maxPriceParam}
           onChange={(e) => updateParam('maxPrice', e.target.value)}
           aria-label="Filter by price"
-          className="h-11 w-full rounded-xl border border-[#E6E8EF] bg-white px-3.5 text-sm text-[#1F2A44] focus:border-[#3457C9] focus:outline-none"
+          className="h-11 w-full rounded-xl border border-[#E6E8EF] bg-white px-3.5 text-base sm:text-sm text-[#1F2A44] focus:border-[#3457C9] focus:outline-none"
         >
           {PRICE_OPTIONS.map((opt) => (
             <option key={opt.label} value={opt.value}>
@@ -151,7 +151,7 @@ export function ExplorePage() {
           value={language}
           onChange={(e) => updateParam('language', e.target.value)}
           aria-label="Filter by language"
-          className="h-11 w-full rounded-xl border border-[#E6E8EF] bg-white px-3.5 text-sm text-[#1F2A44] focus:border-[#3457C9] focus:outline-none"
+          className="h-11 w-full rounded-xl border border-[#E6E8EF] bg-white px-3.5 text-base sm:text-sm text-[#1F2A44] focus:border-[#3457C9] focus:outline-none"
         >
           <option value="all">All Languages</option>
           {languages.map((lang) => (
@@ -171,7 +171,7 @@ export function ExplorePage() {
           value={sort}
           onChange={(e) => updateParam('sort', e.target.value)}
           aria-label="Sort books"
-          className="h-11 w-full rounded-xl border border-[#E6E8EF] bg-white px-3.5 text-sm text-[#1F2A44] focus:border-[#3457C9] focus:outline-none"
+          className="h-11 w-full rounded-xl border border-[#E6E8EF] bg-white px-3.5 text-base sm:text-sm text-[#1F2A44] focus:border-[#3457C9] focus:outline-none"
         >
           {SORT_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -208,14 +208,14 @@ export function ExplorePage() {
 
       <section className="page-shell mt-8">
         {/* Top Search + Mobile Bottom-Sheet Trigger */}
-        <div className="mb-6 flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[220px]">
+        <div className="mb-6 flex items-center gap-2 sm:gap-3">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3457C9]" />
             <Input
               type="search"
               value={q}
               onChange={(e) => updateParam('q', e.target.value)}
-              placeholder="Search title, author, or keyword..."
+              placeholder="Search books, authors..."
               className="pl-10"
               aria-label="Search books by title, author, or keyword"
             />
@@ -225,10 +225,10 @@ export function ExplorePage() {
             type="button"
             variant="secondary"
             onClick={() => setMobileFiltersOpen(true)}
-            className="lg:hidden"
+            className="shrink-0 lg:hidden"
           >
             <SlidersHorizontal className="h-4 w-4 text-[#3457C9]" />
-            Filters
+            <span>Filters</span>
             {activeFilterCount > 0 && (
               <span className="rounded-full bg-[#3457C9] px-1.5 py-0.5 text-[10px] font-bold text-white">
                 {activeFilterCount}
@@ -299,10 +299,10 @@ export function ExplorePage() {
                 </motion.div>
               </AnimatePresence>
             ) : (
-              /* 2 cards per row on mobile, 4 to 6 book cards per row on desktop */
+              /* 1 card on tiny 320px, 2 cards on 360px+ phones, 4 to 6 book cards per row on desktop */
               <motion.div
                 layout
-                className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
+                className="grid grid-cols-1 gap-3.5 min-[360px]:grid-cols-2 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
               >
                 <AnimatePresence>
                   {items.map((book) => (
@@ -363,7 +363,7 @@ export function ExplorePage() {
               role="dialog"
               aria-modal="true"
               aria-label="Filter and sort books"
-              className="max-h-[84vh] w-full overflow-y-auto rounded-t-3xl border-t border-[#E6E8EF] bg-white p-5 pb-8 shadow-sheet"
+              className="pb-safe max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl border-t border-[#E6E8EF] bg-white p-5 pb-8 shadow-sheet"
             >
               <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-[#E6E8EF]" />
               <div className="mb-5 flex items-center justify-between">

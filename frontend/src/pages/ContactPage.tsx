@@ -160,7 +160,7 @@ export function ContactPage() {
                     rows={5}
                     placeholder="Share your question, Order ID, or feedback..."
                     {...register('message')}
-                    className="w-full rounded-xl border border-[#E6E8EF] bg-white px-3.5 py-2.5 text-sm text-[#1F2A44] placeholder:text-[#5B6578]/75 focus-visible:border-[#3457C9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3457C9]/20"
+                    className="w-full rounded-xl border border-[#E6E8EF] bg-white px-3.5 py-2.5 text-base sm:text-sm text-[#1F2A44] placeholder:text-[#5B6578]/75 focus-visible:border-[#3457C9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3457C9]/20"
                   />
                   {errors.message && (
                     <p className="mt-1 text-xs text-[#DC2626]">{errors.message.message}</p>

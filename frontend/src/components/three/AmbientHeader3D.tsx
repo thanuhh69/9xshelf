@@ -64,7 +64,7 @@ export function AmbientHeader3D({
   return (
     <section
       ref={containerRef}
-      className="relative w-full overflow-hidden border-b border-[#E6E8EF] bg-[#EEF4FF] py-12 sm:py-16 lg:py-20"
+      className="relative w-full overflow-hidden border-b border-[#E6E8EF] bg-[#EEF4FF] py-9 sm:py-16 lg:py-20"
     >
       <div className="pointer-events-none absolute inset-0 editorial-dots opacity-55" aria-hidden="true" />
 

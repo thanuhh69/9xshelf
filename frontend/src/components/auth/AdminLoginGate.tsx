@@ -98,7 +98,7 @@ export function AdminLoginGate() {
 
   return (
     <div className="page-shell flex min-h-[calc(100svh-9rem)] items-center justify-center py-12">
-      <div className="surface-card w-full max-w-md rounded-3xl p-7 sm:p-9">
+      <div className="surface-card w-full max-w-md rounded-2xl p-5 sm:rounded-3xl sm:p-9">
         <div className="flex flex-col items-center text-center">
           <BrandLogo variant="compact" />
           <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#DCE5FA] bg-[#EEF4FF] px-3 py-1 text-xs font-semibold text-[#3457C9]">
