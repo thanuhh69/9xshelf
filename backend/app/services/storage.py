@@ -127,7 +127,11 @@ def upload_bytes(
     object_path = f"{folder.strip('/')}/{uuid.uuid4().hex}.{ext}"
 
     if _has_supabase():
-        bucket = settings.SUPABASE_PRIVATE_BUCKET if is_private else settings.SUPABASE_PUBLIC_BUCKET
+        bucket = (
+            settings.SUPABASE_PRIVATE_BUCKET.strip()
+            if is_private
+            else settings.SUPABASE_PUBLIC_BUCKET.strip()
+        )
         base = _supabase_base_url()
         encoded_path = quote(object_path, safe="/")
         upload_url = f"{base}/storage/v1/object/{bucket}/{encoded_path}"
@@ -203,7 +207,7 @@ def create_short_lived_signed_url(
 
     if _has_supabase():
         base = _supabase_base_url()
-        bucket = settings.SUPABASE_PRIVATE_BUCKET
+        bucket = settings.SUPABASE_PRIVATE_BUCKET.strip()
         encoded_path = quote(object_path, safe="/")
         sign_url = f"{base}/storage/v1/object/sign/{bucket}/{encoded_path}"
         try:

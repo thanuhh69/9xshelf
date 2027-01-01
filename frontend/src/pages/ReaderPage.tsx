@@ -200,13 +200,9 @@ export function ReaderPage() {
   const handleDownload = async () => {
     try {
       const access = await marketplaceApi.requestDownloadAccess(bookId);
-      const a = document.createElement('a');
-      a.href = access.url;
-      a.download = access.filename || '9xshelf-book.pdf';
-      a.target = '_blank';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      // Direct assignment works reliably on desktop, Android, and iOS without popup-blocker issues
+      // because the signed Supabase URL responds with Content-Disposition: attachment.
+      window.location.assign(access.url);
       toast({ title: 'Starting private PDF download', variant: 'success' });
     } catch (err: any) {
       toast({ title: 'Download failed', description: err?.message, variant: 'error' });
@@ -214,12 +210,13 @@ export function ReaderPage() {
   };
 
   if (accessError) {
+    const isEntitlementError = /entitlement|purchase|verify payment/i.test(accessError);
     return (
       <div className="page-shell py-20 text-center">
         <div className="surface-card mx-auto max-w-xl rounded-3xl p-8">
           <Lock className="mx-auto h-10 w-10 text-[#3457C9]" />
           <h1 className="mt-4 font-serif text-2xl font-bold text-[#1F2A44]">
-            Library Entitlement Required
+            {isEntitlementError ? 'Library Entitlement Required' : 'Unable to Load PDF'}
           </h1>
           <p className="mt-2 text-sm text-[#5B6578]">{accessError}</p>
           <div className="mt-6 flex justify-center gap-3">

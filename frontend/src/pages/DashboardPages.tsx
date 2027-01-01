@@ -282,14 +282,8 @@ export function DashboardLibraryPage() {
     setDownloadingId(bookId);
     try {
       const access = await marketplaceApi.requestDownloadAccess(bookId);
-      const a = document.createElement('a');
-      a.href = access.url;
-      a.download = access.filename || '9xshelf-ebook.pdf';
-      a.target = '_blank';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      toast({ title: 'Private download link generated', variant: 'success' });
+      window.location.assign(access.url);
+      toast({ title: 'Starting private PDF download', variant: 'success' });
     } catch (err: any) {
       toast({ title: 'Download failed', description: err?.message, variant: 'error' });
     } finally {
